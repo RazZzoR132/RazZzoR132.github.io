@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Калькулятор стропильной системы и пиломатериала на крышу: количество стропильных ног, объём стропил, обрешётки и контробрешётки, доски 6 м с запасом и вес деревянной конструкции.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор стропильной системы и пиломатериала на крышу | МастерРасчёт</title>
+  <meta name="theme-color" content="#145d8a">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script src="../assets/rafters-truss.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="../index.html" aria-label="МастерРасчёт — на главную">
+        <span class="brand__mark" aria-hidden="true">МР</span>
+        <span class="brand__text">
+          МастерРасчёт
+          <small>инженерные калькуляторы</small>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a href="../index.html#catalog">Калькуляторы</a>
+        <a href="../index.html#roof-facade">Кровля и фасады</a>
+        <a href="../about.html">О проекте</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head container">
+      <ol class="breadcrumbs">
+        <li><a href="../index.html">Главная</a></li>
+        <li><a href="../index.html#roof-facade">Кровля и фасады</a></li>
+        <li>Стропильная система</li>
+      </ol>
+      <h1>Калькулятор стропильной системы и пиломатериала на крышу</h1>
+      <p class="page-head__lead">
+        Укажите длину ската, длину крыши по коньку, шаг и сечение стропил, обрешётки и контрбруса.
+        Калькулятор посчитает количество стропильных ног, объём пиломатериала по элементам,
+        число досок 6 м с запасом и примерный вес деревянной конструкции.
+      </p>
+    </div>
+
+    <div class="container">
+      <div class="ad-slot ad-slot--wide" aria-label="Рекламный блок"></div>
+
+      <div class="calc-layout">
+        <section class="panel" aria-labelledby="params-title">
+          <h2 class="panel__title" id="params-title">Параметры системы <span>шаг 1</span></h2>
+
+          <form class="form-grid" id="calc-form" onsubmit="return false;">
+            <div class="field">
+              <label for="slope-length">Длина ската, м</label>
+              <div class="input-suffix">
+                <input id="slope-length" type="number" min="1" max="30" step="0.1" value="6" inputmode="decimal">
+                <span>м</span>
+              </div>
+              <small>Расстояние от конька до карниза по стропилу.</small>
+            </div>
+
+            <div class="field">
+              <label for="roof-length">Длина крыши по коньку, м</label>
+              <div class="input-suffix">
+                <input id="roof-length" type="number" min="1" max="100" step="0.1" value="10" inputmode="decimal">
+                <span>м</span>
+              </div>
+              <small>Длина дома вдоль конька.</small>
+            </div>
+
+            <div class="field">
+              <label for="rafter-step">Шаг стропил, мм</label>
+              <div class="input-suffix">
+                <input id="rafter-step" type="number" min="300" max="1200" step="50" value="600" inputmode="numeric">
+                <span>мм</span>
+              </div>
+              <small>Типовой шаг — 600 мм.</small>
+            </div>
+
+            <div class="field">
+              <label for="rafter-section">Сечение стропил</label>
+              <select id="rafter-section">
+                <option value="50x150" selected>50×150 мм</option>
+                <option value="50x200">50×200 мм</option>
+                <option value="50x250">50×250 мм</option>
+              </select>
+              <small>Сечение подбирается по нагрузке и пролёту.</small>
+            </div>
+
+            <div class="field">
+              <label for="obreshetka-step">Шаг обрешётки, мм</label>
+              <div class="input-suffix">
+                <input id="obreshetka-step" type="number" min="200" max="600" step="10" value="350" inputmode="numeric">
+                <span>мм</span>
+              </div>
+              <small>Шаг зависит от профиля покрытия.</small>
+            </div>
+
+            <div class="field">
+              <label for="obreshetka-section">Сечение доски обрешётки</label>
+              <select id="obreshetka-section">
+                <option value="25x100" selected>25×100 мм</option>
+                <option value="25x150">25×150 мм</option>
+                <option value="50x50">50×50 мм</option>
+              </select>
+              <small>Для гибкой черепицы — сплошной настил.</small>
+            </div>
+
+            <div class="field field--wide">
+              <label for="counter-section">Сечение контрбруса</label>
+              <select id="counter-section">
+                <option value="50x50" selected>50×50 мм</option>
+                <option value="50x75">50×75 мм</option>
+              </select>
+              <small>Контробрешётка обеспечивает вентзазор под кровлей.</small>
+            </div>
+          </form>
+        </section>
+
+        <aside class="panel results" aria-labelledby="results-title">
+          <h2 class="panel__title" id="results-title">Итоги по пиломатериалу <span>с запасом</span></h2>
+
+          <div class="results__grid" aria-live="polite">
+            <div class="result">
+              <span class="result__label">Стропильные ноги</span>
+              <span class="result__value" id="rafter-count">0 шт.</span>
+            </div>
+            <div class="result">
+              <span class="result__label">Объём стропил</span>
+              <span class="result__value" id="rafter-volume">0 м³</span>
+            </div>
+            <div class="result">
+              <span class="result__label">Объём обрешётки</span>
+              <span class="result__value" id="obreshetka-volume">0 м³</span>
+            </div>
+            <div class="result">
+              <span class="result__label">Объём контробрешётки</span>
+              <span class="result__value" id="counter-volume">0 м³</span>
+            </div>
+            <div class="result result--total">
+              <span class="result__label">Общий объём пиломатериала</span>
+              <span class="result__value" id="total-volume">0 м³</span>
+            </div>
+            <div class="result">
+              <span class="result__label">Досок длиной 6 м</span>
+              <span class="result__value" id="boards-count">0 шт.</span>
+            </div>
+            <div class="result">
+              <span class="result__label">Примерный вес конструкции</span>
+              <span class="result__value" id="total-weight">0 кг</span>
+            </div>
+          </div>
+
+          <div class="hint-box" id="recommendation-box">
+            <p id="rafters-recommendation">Рекомендация появится после ввода параметров.</p>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn--primary" type="button" id="copy-estimate">Скопировать смету</button>
+          </div>
+        </aside>
+      </div>
+
+      <section class="panel details-panel" aria-labelledby="table-title">
+        <h2 class="panel__title" id="table-title">Пиломатериал по элементам <span>детализация</span></h2>
+
+        <div class="table-scroll">
+          <table class="details-table fasteners-table">
+            <thead>
+              <tr>
+                <th class="col-name" scope="col">Элемент</th>
+                <th class="col-note" scope="col">Сечение и расчёт</th>
+                <th class="fasteners-col" scope="col">Значение</th>
+              </tr>
+            </thead>
+            <tbody id="material-body"></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="2">Итого пиломатериала (с запасом 10 %)</td>
+                <td id="material-foot-total">0 м³</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="hint-box">
+          <p>Объём считается по сечению элемента, длине и количеству. Запас 10 % добавляется на подрезку и отходы.</p>
+          <p>Вес принимается по средней плотности хвойной древесины — около 500 кг/м³.</p>
+        </div>
+      </section>
+
+      <div class="ad-slot" aria-label="Рекламный блок"></div>
+
+      <section class="seo-block" aria-labelledby="formulas-title">
+        <h2 id="formulas-title">Формулы и пояснения к расчёту</h2>
+        <p>
+          Калькулятор определяет количество стропильных ног по шагу, объём каждого элемента
+          по сечению и длине, добавляет запас и считает вес деревянной конструкции.
+        </p>
+
+        <h3>1. Количество стропильных ног</h3>
+        <code class="formula">Стропила = ⌈ Длина крыши / Шаг стропил ⌉ + 1</code>
+        <p>Количество считается для одного ската по длине крыши вдоль конька.</p>
+
+        <h3>2. Объём стропил</h3>
+        <code class="formula">V стропил = Кол-во × Длина ската × (Ширина × Высота сечения)</code>
+
+        <h3>3. Объём обрешётки</h3>
+        <code class="formula">Рядов = ⌈ Длина ската / Шаг обрешётки ⌉ + 1</code>
+        <code class="formula">V обрешётки = Рядов × Длина крыши × Сечение обрешётки</code>
+
+        <h3>4. Объём контробрешётки</h3>
+        <code class="formula">V контр = Кол-во стропил × Длина ската × Сечение контрбруса</code>
+
+        <h3>5. Доски 6 м и вес</h3>
+        <code class="formula">Доски = ⌈ (Σ V × 1,1) / V одной доски ⌉</code>
+        <code class="formula">Вес = Σ V × 500 кг/м³</code>
+        <p>
+          Объём одной доски 6 м зависит от сечения: 50×150 — 0,045 м³, 25×100 — 0,015 м³,
+          50×50 — 0,015 м³. Для точного количества доски учитывайте раскрой.
+        </p>
+
+        <h3>Что важно учитывать</h3>
+        <ul>
+          <li>Расчёт справочный: сечения и шаг проверяйте по нагрузке и пролёту.</li>
+          <li>Добавьте ригели, стойки, ветровые связи и мауэрлат — они не входят в расчёт.</li>
+          <li>Для гибкой черепицы обрешётка сплошная, шаг не применяется.</li>
+          <li>Влажность древесины влияет на вес — сухая доска легче примерно на 15–20 %.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <span>© <span id="footer-year">2026</span> МастерРасчёт • Разработал Алексей Редько • Связь: <a href="mailto:razzzor1329@yandex.ru">razzzor1329@yandex.ru</a></span>
+      <span><a href="../about.html">О проекте</a> · <a href="../index.html">На главную</a> · <a href="roof-gable.html">Кровля</a> · <a href="roof-hip.html">Вальмовая</a> · <a href="roof-mansard.html">Мансарда</a> · <a href="rafters-truss.html">Стропила</a> · <a href="gutters-drainage.html">Водосток</a> · <a href="siding-facade.html">Сайдинг</a></span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    document.getElementById("footer-year").textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
