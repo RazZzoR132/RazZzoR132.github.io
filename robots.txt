@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://razzzor132.github.io/master-raschet/sitemap.xml
+Sitemap: https://razzzor132.github.io/sitemap.xml
