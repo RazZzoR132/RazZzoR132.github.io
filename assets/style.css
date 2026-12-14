@@ -1563,6 +1563,19 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------- Ведомость материалов на дом и пристрой ---------- */
+
+.bom-group td {
+  padding: 12px 6px 6px;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+  color: var(--accent-dark);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .hint-box {
   margin-top: 16px;
   padding: 11px 13px;
