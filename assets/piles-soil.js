@@ -92,6 +92,8 @@
 
   const gridWarningBox = document.getElementById("grid-warning-box");
   const gridWarningText = document.getElementById("grid-warning-text");
+  const pilesSvg = document.getElementById("piles-svg");
+  const pilesSchemeCaption = document.getElementById("piles-scheme-caption");
   const tableBody = document.getElementById("piles-body");
   const tableTotal = document.getElementById("piles-foot-total");
 
@@ -322,7 +324,12 @@
       span,
       spanNorm,
       spanExceeded,
-      joistStepM
+      joistStepM,
+      joistCount,
+      joistLength,
+      joistSection: joist,
+      joistDirection: inputs.direction.value,
+      bridgeStepM: readClamped(inputs.bridgeStep, 1, 4, 2.2)
     };
   }
 
@@ -344,12 +351,171 @@
     return rows;
   }
 
+  function buildPilesScheme(data) {
+    const W = 640;
+    const H = 440;
+    const padL = 78;
+    const padR = 34;
+    const padT = 58;
+    const padB = 58;
+    const isExtension = data.isExtension;
+    const houseDepth = isExtension ? 2.2 : 0;
+    const totalY = data.width + houseDepth;
+    const availW = W - padL - padR;
+    const availH = H - padT - padB;
+    const scale = Math.min(availW / data.length, availH / totalY);
+    const drawW = data.length * scale;
+    const drawH = totalY * scale;
+    const originX = padL + (availW - drawW) / 2;
+    const originY = padT + (availH - drawH) / 2;
+    const houseH = houseDepth * scale;
+    const fieldTop = originY + houseH;
+    const fieldH = data.width * scale;
+    const fieldBottom = fieldTop + fieldH;
+    const fieldRight = originX + drawW;
+    const xOf = (m) => originX + m * scale;
+    const yOf = (m) => fieldTop + m * scale;
+
+    const parts = [];
+    parts.push(
+      "<defs>" +
+        '<pattern id="schemeHouseHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+          '<line x1="0" y1="0" x2="0" y2="8" class="scheme-house-hatch"/>' +
+        "</pattern>" +
+      "</defs>"
+    );
+
+    // Контур основания (пятно застройки).
+    parts.push('<rect x="' + originX.toFixed(1) + '" y="' + fieldTop.toFixed(1) +
+      '" width="' + drawW.toFixed(1) + '" height="' + fieldH.toFixed(1) +
+      '" rx="4" class="scheme-plot"/>');
+
+    // Раскладка лаг пола с учётом направления и шага.
+    const joistStep = Math.max(0.1, data.joistStepM || 0.635);
+    if (data.joistDirection === "length") {
+      const count = Math.min(80, Math.max(2, ceil(data.width / joistStep) + 1));
+      for (let i = 0; i < count; i += 1) {
+        const m = count > 1 ? (i * data.width) / (count - 1) : data.width / 2;
+        const y = yOf(m);
+        parts.push('<line x1="' + originX.toFixed(1) + '" y1="' + y.toFixed(1) +
+          '" x2="' + fieldRight.toFixed(1) + '" y2="' + y.toFixed(1) + '" class="scheme-joist"/>');
+      }
+    } else {
+      const count = Math.min(80, Math.max(2, ceil(data.length / joistStep) + 1));
+      for (let i = 0; i < count; i += 1) {
+        const m = count > 1 ? (i * data.length) / (count - 1) : data.length / 2;
+        const x = xOf(m);
+        parts.push('<line x1="' + x.toFixed(1) + '" y1="' + fieldTop.toFixed(1) +
+          '" x2="' + x.toFixed(1) + '" y2="' + fieldBottom.toFixed(1) + '" class="scheme-joist"/>');
+      }
+    }
+
+    // Обвязка (ростверк) по периметру.
+    parts.push('<rect x="' + (originX + 4).toFixed(1) + '" y="' + (fieldTop + 4).toFixed(1) +
+      '" width="' + Math.max(0, drawW - 8).toFixed(1) + '" height="' + Math.max(0, fieldH - 8).toFixed(1) +
+      '" rx="3" class="scheme-sill"/>');
+
+    // В режиме пристроя — контур существующего дома и отступ первого ряда свай 0,5 м.
+    if (isExtension) {
+      parts.push('<rect x="' + originX.toFixed(1) + '" y="' + originY.toFixed(1) +
+        '" width="' + drawW.toFixed(1) + '" height="' + houseH.toFixed(1) +
+        '" class="scheme-house"/>');
+      parts.push('<text x="' + (originX + drawW / 2).toFixed(1) + '" y="' +
+        (originY + houseH / 2 + 4).toFixed(1) + '" text-anchor="middle" class="scheme-text">Существующий дом</text>');
+
+      const gapM = Math.min(EXTENSION_OFFSET, data.width);
+      const gapY = yOf(gapM);
+      const gapX = fieldRight - 20;
+      parts.push('<line x1="' + gapX.toFixed(1) + '" y1="' + fieldTop.toFixed(1) +
+        '" x2="' + gapX.toFixed(1) + '" y2="' + gapY.toFixed(1) + '" class="scheme-gap-mark"/>');
+      parts.push('<line x1="' + (gapX - 5).toFixed(1) + '" y1="' + fieldTop.toFixed(1) +
+        '" x2="' + (gapX + 5).toFixed(1) + '" y2="' + fieldTop.toFixed(1) + '" class="scheme-gap-mark"/>');
+      parts.push('<line x1="' + (gapX - 5).toFixed(1) + '" y1="' + gapY.toFixed(1) +
+        '" x2="' + (gapX + 5).toFixed(1) + '" y2="' + gapY.toFixed(1) + '" class="scheme-gap-mark"/>');
+      parts.push('<text x="' + (gapX - 8).toFixed(1) + '" y="' + ((fieldTop + gapY) / 2 + 4).toFixed(1) +
+        '" text-anchor="end" class="scheme-text scheme-text--muted">отступ 0,5 м</text>');
+    }
+
+    // Сетка свай: кружки с перекрестиями.
+    const rowCount = Math.max(1, data.rows);
+    const perRow = Math.max(1, data.perRow);
+    const pileRadius = Math.max(4.5, Math.min(8, scale * 0.15));
+    const rowPos = (i) => (rowCount > 1 ? (i * data.length) / (rowCount - 1) : data.length / 2);
+    const colPos = (j) => {
+      if (isExtension) {
+        const offset = Math.min(EXTENSION_OFFSET, data.width / 2);
+        if (perRow > 1) {
+          return offset + (j * (data.width - offset)) / (perRow - 1);
+        }
+        return offset;
+      }
+      return perRow > 1 ? (j * data.width) / (perRow - 1) : data.width / 2;
+    };
+
+    for (let i = 0; i < rowCount; i += 1) {
+      for (let j = 0; j < perRow; j += 1) {
+        const cx = xOf(rowPos(i));
+        const cy = yOf(colPos(j));
+        const arm = pileRadius * 0.7;
+        parts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) +
+          '" r="' + pileRadius.toFixed(1) + '" class="scheme-pile"/>');
+        parts.push('<line x1="' + (cx - arm).toFixed(1) + '" y1="' + cy.toFixed(1) +
+          '" x2="' + (cx + arm).toFixed(1) + '" y2="' + cy.toFixed(1) + '" class="scheme-pile-cross"/>');
+        parts.push('<line x1="' + cx.toFixed(1) + '" y1="' + (cy - arm).toFixed(1) +
+          '" x2="' + cx.toFixed(1) + '" y2="' + (cy + arm).toFixed(1) + '" class="scheme-pile-cross"/>');
+      }
+    }
+
+    // Размерные линии: длина сверху, ширина слева.
+    const dimTopY = originY - 22;
+    parts.push('<line x1="' + originX.toFixed(1) + '" y1="' + dimTopY.toFixed(1) +
+      '" x2="' + fieldRight.toFixed(1) + '" y2="' + dimTopY.toFixed(1) + '" class="scheme-dim"/>');
+    parts.push('<line x1="' + originX.toFixed(1) + '" y1="' + (dimTopY - 5).toFixed(1) +
+      '" x2="' + originX.toFixed(1) + '" y2="' + (dimTopY + 5).toFixed(1) + '" class="scheme-dim"/>');
+    parts.push('<line x1="' + fieldRight.toFixed(1) + '" y1="' + (dimTopY - 5).toFixed(1) +
+      '" x2="' + fieldRight.toFixed(1) + '" y2="' + (dimTopY + 5).toFixed(1) + '" class="scheme-dim"/>');
+    parts.push('<text x="' + ((originX + fieldRight) / 2).toFixed(1) + '" y="' + (dimTopY - 8).toFixed(1) +
+      '" text-anchor="middle" class="scheme-text">Длина ' + oneFormat.format(data.length) + ' м</text>');
+
+    const dimLeftX = originX - 30;
+    const midY = (fieldTop + fieldBottom) / 2;
+    parts.push('<line x1="' + dimLeftX.toFixed(1) + '" y1="' + fieldTop.toFixed(1) +
+      '" x2="' + dimLeftX.toFixed(1) + '" y2="' + fieldBottom.toFixed(1) + '" class="scheme-dim"/>');
+    parts.push('<line x1="' + (dimLeftX - 5).toFixed(1) + '" y1="' + fieldTop.toFixed(1) +
+      '" x2="' + (dimLeftX + 5).toFixed(1) + '" y2="' + fieldTop.toFixed(1) + '" class="scheme-dim"/>');
+    parts.push('<line x1="' + (dimLeftX - 5).toFixed(1) + '" y1="' + fieldBottom.toFixed(1) +
+      '" x2="' + (dimLeftX + 5).toFixed(1) + '" y2="' + fieldBottom.toFixed(1) + '" class="scheme-dim"/>');
+    parts.push('<text x="' + (dimLeftX - 8).toFixed(1) + '" y="' + midY.toFixed(1) +
+      '" text-anchor="middle" transform="rotate(-90 ' + (dimLeftX - 8).toFixed(1) + " " + midY.toFixed(1) +
+      ')" class="scheme-text">Ширина ' + oneFormat.format(data.width) + " м</text>");
+
+    // Подпись внизу: параметры сетки и шага лаг.
+    parts.push('<text x="' + padL + '" y="' + (H - 16) + '" class="scheme-text scheme-text--muted">' +
+      "Свай: " + intFormat.format(data.count) + " шт. (" + data.rows + " × " + data.perRow +
+      ") · шаг лаг " + intFormat.format(joistStep * 1000) + " мм" +
+      (isExtension ? " · первый ряд свай в 0,5 м от дома" : "") + "</text>");
+
+    return parts.join("");
+  }
+
   function calculate() {
     if (!tableBody) {
       return null;
     }
 
     const data = collect();
+
+    if (pilesSvg) {
+      pilesSvg.innerHTML = buildPilesScheme(data);
+    }
+    if (pilesSchemeCaption) {
+      pilesSchemeCaption.textContent = data.isExtension
+        ? "Пристрой: контур дома, отступ первого ряда свай 0,5 м, сетка " + data.rows + " × " +
+          data.perRow + ", обвязка и раскладка лаг."
+        : "Отдельный дом: контур " + oneFormat.format(data.length) + " × " +
+          oneFormat.format(data.width) + " м, сетка свай " + data.rows + " × " + data.perRow +
+          ", обвязка и лаги пола.";
+    }
 
     tableBody.innerHTML = buildTableRows(data).join("");
     tableTotal.textContent = decimalFormat.format(data.volumeTotal) + " м³";

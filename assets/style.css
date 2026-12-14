@@ -1776,3 +1776,134 @@ h3 {
     text-align: left;
   }
 }
+
+/* ---------- 2D-схемы свайного поля и ведомости ---------- */
+
+.scheme-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.scheme-tab {
+  padding: 7px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.scheme-tab:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.scheme-tab.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.scheme-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.scheme-plot {
+  fill: #fff;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.scheme-pile {
+  fill: #fff;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.scheme-pile-cross {
+  stroke: var(--accent);
+  stroke-width: 1.4;
+}
+
+.scheme-joist {
+  stroke: #9fc2d8;
+  stroke-width: 1.4;
+  fill: none;
+}
+
+.scheme-sill {
+  fill: none;
+  stroke: var(--accent-dark);
+  stroke-width: 5;
+}
+
+.scheme-house {
+  fill: url(#schemeHouseHatch);
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+}
+
+.scheme-house-hatch {
+  stroke: #b9c7d4;
+  stroke-width: 1.2;
+}
+
+.scheme-wall-line {
+  fill: none;
+  stroke: var(--accent-dark);
+  stroke-width: 9;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.scheme-attach {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 3.5;
+  stroke-dasharray: 8 5;
+}
+
+.scheme-ins {
+  fill: #fbe3bf;
+  stroke: #d9a45b;
+  stroke-width: 1;
+}
+
+.scheme-vapor {
+  stroke: var(--teal);
+  stroke-width: 3;
+  fill: none;
+}
+
+.scheme-wind {
+  stroke: var(--accent);
+  stroke-width: 3;
+  fill: none;
+  stroke-dasharray: 6 4;
+}
+
+.scheme-mesh {
+  stroke: var(--ink-soft);
+  stroke-width: 1.6;
+  fill: none;
+}
+
+.scheme-batten {
+  fill: #cfe0ee;
+  stroke: var(--accent-dark);
+  stroke-width: 1;
+}
+
+.scheme-gap-mark {
+  stroke: var(--amber);
+  stroke-width: 1.4;
+  fill: none;
+}
