@@ -35,6 +35,8 @@
   const schemeLumberOutput = document.getElementById("scheme-lumber");
   const schemeConnectorsOutput = document.getElementById("scheme-connectors");
   const recommendationOutput = document.getElementById("rafters-recommendation");
+  const diagram = document.getElementById("truss-diagram");
+  const diagramInfoOutput = document.getElementById("truss-info-text");
 
   const tableBody = document.getElementById("material-body");
   const tableTotal = document.getElementById("material-foot-total");
@@ -44,6 +46,8 @@
 
   let toastTimer = null;
   let lastResult = null;
+  let pinnedDiagramPart = null;
+  let hoverDiagramPart = null;
 
   function toNumber(value, fallback) {
     const parsed = parseFloat(String(value).replace(",", "."));
@@ -161,6 +165,237 @@
       gussetsCount,
       tieLength
     };
+  }
+
+  function diagramPartOpen(part, label, info) {
+    return '<g data-part="' + part + '" data-info="' + info + '" tabindex="0" role="button" aria-label="' +
+      label + '" aria-pressed="false" cursor="pointer">';
+  }
+
+  function defaultDiagramInfo(scheme) {
+    return scheme === "finnish"
+      ? "Наведите или нажмите на элемент схемы: пояс фермы, раскос, стойку или накладку."
+      : "Наведите или нажмите на элемент схемы: коньковый прогон, стойку, затяжку или стропило.";
+  }
+
+  // Интерактивная 2D-схема поперечного разреза стропильной системы.
+  function buildDiagramSvg(result) {
+    const scheme = result.scheme;
+    const slope = result.slopeLength;
+    const height = result.ridgeHeight;
+    const halfSpan = Math.sqrt(Math.max(0.01, slope * slope - height * height));
+    const span = halfSpan * 2;
+    const angleDeg = Math.atan2(height, halfSpan) * 180 / Math.PI;
+    const angleText = oneFormat.format(angleDeg);
+    const spanText = oneFormat.format(span);
+    const heightText = oneFormat.format(height);
+    const slopeText = oneFormat.format(slope);
+    const schemeTitle = scheme === "finnish" ? "Финская ферма" : "Канадская схема";
+
+    const cx = 350;
+    const eaveY = 320;
+    const scale = Math.min(480 / span, 195 / height);
+    const halfPx = Math.max(100, halfSpan * scale);
+    const heightPx = Math.max(50, Math.min(195, height * scale));
+    const leftX = cx - halfPx;
+    const rightX = cx + halfPx;
+    const ridgeY = eaveY - heightPx;
+    const midY = (ridgeY + eaveY) / 2;
+    const visualAngle = Math.atan2(heightPx, halfPx);
+    const arcRadius = Math.min(38, halfPx * 0.35, heightPx * 0.6);
+    const arcEndX = leftX + arcRadius * Math.cos(visualAngle);
+    const arcEndY = eaveY - arcRadius * Math.sin(visualAngle);
+    const xDim = 642;
+
+    const labelAttrs = 'font-size="13.5" fill="#243746" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"';
+    const smallLabelAttrs = 'font-size="13" fill="#243746" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"';
+
+    const defs =
+      '<defs>' +
+        '<marker id="truss-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">' +
+          '<path d="M 0 0 L 10 5 L 0 10 Z" fill="#5b6f82"></path>' +
+        '</marker>' +
+        '<filter id="truss-glow" x="-40%" y="-40%" width="180%" height="180%">' +
+          '<feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#e8590c" flood-opacity="0.85"></feDropShadow>' +
+        '</filter>' +
+      '</defs>';
+
+    const base =
+      '<title id="truss-svg-title">Схема стропильной системы: ' + schemeTitle + '</title>' +
+      '<desc id="truss-svg-desc">Пролёт ' + spanText + ' м, высота конька ' + heightText +
+        ' м, угол наклона скатов ' + angleText + '°. Нажмите на элемент схемы для пояснения.</desc>' +
+      '<line x1="18" y1="' + eaveY + '" x2="682" y2="' + eaveY + '" stroke="#9fb3c8" stroke-width="1.5"></line>' +
+      '<text x="18" y="' + (eaveY - 6) + '" font-size="11.5" fill="#6b7f92">уровень перекрытия</text>' +
+      '<rect x="' + (leftX - 9) + '" y="' + eaveY + '" width="18" height="16" rx="2" fill="#dbe7f0" stroke="#8aa0b4"></rect>' +
+      '<rect x="' + (rightX - 9) + '" y="' + eaveY + '" width="18" height="16" rx="2" fill="#dbe7f0" stroke="#8aa0b4"></rect>';
+
+    const dims =
+      '<g fill="none" stroke="#5b6f82" stroke-width="1.4">' +
+        '<line x1="' + rightX + '" y1="' + eaveY + '" x2="' + (xDim + 8) + '" y2="' + eaveY + '" stroke-dasharray="4 4"></line>' +
+        '<line x1="' + (cx + 20) + '" y1="' + ridgeY + '" x2="' + (xDim + 8) + '" y2="' + ridgeY + '" stroke-dasharray="4 4"></line>' +
+        '<line x1="' + xDim + '" y1="' + ridgeY + '" x2="' + xDim + '" y2="' + eaveY + '" marker-start="url(#truss-arrow)" marker-end="url(#truss-arrow)"></line>' +
+        '<line x1="' + leftX + '" y1="' + (eaveY + 16) + '" x2="' + leftX + '" y2="376"></line>' +
+        '<line x1="' + rightX + '" y1="' + (eaveY + 16) + '" x2="' + rightX + '" y2="376"></line>' +
+        '<line x1="' + leftX + '" y1="368" x2="' + rightX + '" y2="368" marker-start="url(#truss-arrow)" marker-end="url(#truss-arrow)"></line>' +
+      '</g>' +
+      '<text x="' + (xDim + 26) + '" y="' + midY + '" transform="rotate(-90 ' + (xDim + 26) + ' ' + midY +
+        ')" text-anchor="middle" font-size="14.5" font-weight="700" fill="#243746">Высота ' + heightText + ' м</text>' +
+      '<text x="' + cx + '" y="361" text-anchor="middle" font-size="15" font-weight="700" fill="#243746">Пролёт ' + spanText + ' м</text>' +
+      '<path d="M ' + (leftX + arcRadius) + ' ' + eaveY + ' A ' + arcRadius + ' ' + arcRadius + ' 0 0 0 ' +
+        arcEndX + ' ' + arcEndY + '" fill="none" stroke="#e8590c" stroke-width="2"></path>' +
+      '<text x="' + (leftX + arcRadius + 6) + '" y="' +
+        (eaveY - Math.max(9, arcRadius * Math.sin(visualAngle)) - 10) +
+        '" font-size="13" font-weight="700" fill="#e8590c" stroke="#ffffff" stroke-width="3" paint-order="stroke">α</text>';
+
+    const badges =
+      '<rect x="18" y="16" width="180" height="30" rx="15" fill="#eaf4fb" stroke="#b9d7ea"></rect>' +
+      '<text x="32" y="36" font-size="14" font-weight="700" fill="#145d8a">' + schemeTitle + '</text>' +
+      '<text x="682" y="37" text-anchor="end" font-size="16" font-weight="700" fill="#145d8a">Угол ската α = ' +
+        angleText + '°</text>';
+
+    let structure = "";
+
+    if (scheme === "canadian") {
+      const postsCount = ceil(result.roofLength / 2.5) + 1;
+      const rafterLabel = "Наслонное стропило " + result.rafterSection + " мм";
+      const rafterInfo = "Длина ската " + slopeText + " м, угол наклона " + angleText +
+        "°, шаг " + intFormat.format(result.rafterStep) +
+        " мм. Пара стропил опирается на коньковый прогон и мауэрлат.";
+      const ridgeInfo = "Несущий брус 50×200 мм по всей длине крыши — " + oneFormat.format(result.roofLength) +
+        " м. Опирается на подконьковые стойки.";
+      const postInfo = "Брус 100×100 мм, высота " + heightText + " м; стоек по длине крыши — " +
+        postsCount + " шт. с шагом до 2,5 м.";
+      const tieInfo = "Доска 50×150 мм, расчётная длина " + oneFormat.format(result.schemeData.tieLength) +
+        " м; по одной затяжке на каждую пару стропил (" + result.rafterCount + " шт.).";
+      const tieY = eaveY - Math.min(44, heightPx * 0.38);
+      const tieHalf = halfPx * (tieY - ridgeY) / (eaveY - ridgeY);
+      const tieLabelY = tieY + 18 <= eaveY - 8 ? tieY + 18 : tieY - 9;
+      const rafterLabelX = leftX + halfPx * 0.5 - 16;
+      const rafterLabelY = midY - 12;
+
+      structure =
+        diagramPartOpen("rafter", rafterLabel, rafterInfo) +
+          '<line x1="' + leftX + '" y1="' + eaveY + '" x2="' + cx + '" y2="' + ridgeY + '" stroke="transparent" stroke-width="22" fill="none"></line>' +
+          '<line x1="' + rightX + '" y1="' + eaveY + '" x2="' + cx + '" y2="' + ridgeY + '" stroke="transparent" stroke-width="22" fill="none"></line>' +
+          '<line x1="' + leftX + '" y1="' + eaveY + '" x2="' + cx + '" y2="' + ridgeY + '" stroke="#145d8a" stroke-width="9" stroke-linecap="round" fill="none"></line>' +
+          '<line x1="' + rightX + '" y1="' + eaveY + '" x2="' + cx + '" y2="' + ridgeY + '" stroke="#145d8a" stroke-width="9" stroke-linecap="round" fill="none"></line>' +
+          '<text x="' + rafterLabelX + '" y="' + rafterLabelY + '" text-anchor="end" ' + labelAttrs + '>' + rafterLabel + '</text>' +
+        '</g>' +
+        diagramPartOpen("ridge", "Коньковый прогон 50×200 мм", ridgeInfo) +
+          '<rect x="' + (cx - 26) + '" y="' + (ridgeY + 2) + '" width="52" height="14" rx="3" fill="#8f4f1f"></rect>' +
+          '<text x="' + (cx + 34) + '" y="' + (ridgeY - 10) + '" ' + labelAttrs + '>Коньковый прогон 50×200</text>' +
+        '</g>' +
+        diagramPartOpen("post", "Подконьковая стойка 100×100 мм", postInfo) +
+          '<rect x="' + (cx - 9) + '" y="' + (ridgeY + 14) + '" width="18" height="' +
+            Math.max(4, eaveY - ridgeY - 14) + '" rx="2" fill="#c98545" stroke="#8f4f1f" stroke-width="1.5"></rect>' +
+          '<text x="' + (cx - 16) + '" y="' + (midY - 4) + '" text-anchor="end" ' + smallLabelAttrs + '>Стойка 100×100</text>' +
+        '</g>' +
+        diagramPartOpen("tie", "Затяжка 50×150 мм", tieInfo) +
+          '<line x1="' + (cx - tieHalf) + '" y1="' + tieY + '" x2="' + (cx + tieHalf) + '" y2="' + tieY + '" stroke="transparent" stroke-width="22"></line>' +
+          '<line x1="' + (cx - tieHalf) + '" y1="' + tieY + '" x2="' + (cx + tieHalf) + '" y2="' + tieY + '" stroke="#b26a2f" stroke-width="10" stroke-linecap="round"></line>' +
+          '<text x="' + (cx + 16) + '" y="' + tieLabelY + '" ' + smallLabelAttrs + '>Затяжка 50×150</text>' +
+        '</g>';
+    } else {
+      const rafterLabel = "Верхний пояс фермы " + result.rafterSection + " мм";
+      const rafterInfo = "Длина ската " + slopeText + " м, угол наклона " + angleText +
+        "°, шаг ферм " + intFormat.format(result.rafterStep) + " мм. Ферм по длине крыши — " +
+        result.rafterCount + " шт.";
+      const chordInfo = "Работает на растяжение, расчётная длина " +
+        oneFormat.format(result.schemeData.tieLength) + " м; ферм — " + result.rafterCount + " шт.";
+      const braceInfo = "Поддерживают верхние пояса и уменьшают прогиб. Соединяются с поясами фанерными накладками или МЗП.";
+      const kingInfo = "Вертикальный элемент от конька до нижнего пояса высотой " + heightText + " м.";
+      const gussetInfo = "По 4 накладки 300×300 мм на ферму: " + result.schemeData.plywoodSheets +
+        " листов ФСФ 12 мм или " + result.schemeData.gussetsCount + " МЗП.";
+      const braceBottomLeft = cx - halfPx * 0.55;
+      const braceBottomRight = cx + halfPx * 0.55;
+      const braceTopLeft = cx - halfPx * 0.5;
+      const braceTopRight = cx + halfPx * 0.5;
+      const rafterLabelX = leftX + halfPx * 0.5 - 16;
+      const rafterLabelY = midY - 12;
+
+      structure =
+        diagramPartOpen("chord", "Нижний пояс фермы 50×150 мм", chordInfo) +
+          '<line x1="' + leftX + '" y1="' + eaveY + '" x2="' + rightX + '" y2="' + eaveY + '" stroke="transparent" stroke-width="22"></line>' +
+          '<line x1="' + leftX + '" y1="' + eaveY + '" x2="' + rightX + '" y2="' + eaveY + '" stroke="#b26a2f" stroke-width="10" stroke-linecap="round"></line>' +
+          '<text x="' + cx + '" y="' + (eaveY + 23) + '" text-anchor="middle" ' + smallLabelAttrs + '>Нижний пояс 50×150</text>' +
+        '</g>' +
+        diagramPartOpen("rafter", rafterLabel, rafterInfo) +
+          '<line x1="' + leftX + '" y1="' + eaveY + '" x2="' + cx + '" y2="' + ridgeY + '" stroke="transparent" stroke-width="22" fill="none"></line>' +
+          '<line x1="' + rightX + '" y1="' + eaveY + '" x2="' + cx + '" y2="' + ridgeY + '" stroke="transparent" stroke-width="22" fill="none"></line>' +
+          '<line x1="' + leftX + '" y1="' + eaveY + '" x2="' + cx + '" y2="' + ridgeY + '" stroke="#145d8a" stroke-width="9" stroke-linecap="round" fill="none"></line>' +
+          '<line x1="' + rightX + '" y1="' + eaveY + '" x2="' + cx + '" y2="' + ridgeY + '" stroke="#145d8a" stroke-width="9" stroke-linecap="round" fill="none"></line>' +
+          '<text x="' + rafterLabelX + '" y="' + rafterLabelY + '" text-anchor="end" ' + labelAttrs + '>' + rafterLabel + '</text>' +
+        '</g>' +
+        diagramPartOpen("brace", "Раскосы фермы", braceInfo) +
+          '<line x1="' + braceBottomLeft + '" y1="' + eaveY + '" x2="' + braceTopLeft + '" y2="' + midY + '" stroke="transparent" stroke-width="20"></line>' +
+          '<line x1="' + braceBottomRight + '" y1="' + eaveY + '" x2="' + braceTopRight + '" y2="' + midY + '" stroke="transparent" stroke-width="20"></line>' +
+          '<line x1="' + braceBottomLeft + '" y1="' + eaveY + '" x2="' + braceTopLeft + '" y2="' + midY + '" stroke="#c98545" stroke-width="7" stroke-linecap="round"></line>' +
+          '<line x1="' + braceBottomRight + '" y1="' + eaveY + '" x2="' + braceTopRight + '" y2="' + midY + '" stroke="#c98545" stroke-width="7" stroke-linecap="round"></line>' +
+          '<text x="' + (cx + 16) + '" y="' + (midY + 24) + '" ' + smallLabelAttrs + '>Раскосы</text>' +
+        '</g>' +
+        diagramPartOpen("king", "Стойка фермы", kingInfo) +
+          '<rect x="' + (cx - 9) + '" y="' + (ridgeY + 12) + '" width="18" height="' +
+            Math.max(4, eaveY - ridgeY - 12) + '" fill="transparent"></rect>' +
+          '<rect x="' + (cx - 5) + '" y="' + (ridgeY + 12) + '" width="10" height="' +
+            Math.max(4, eaveY - ridgeY - 12) + '" rx="2" fill="#c98545" stroke="#8f4f1f" stroke-width="1.5"></rect>' +
+          '<text x="' + (cx + 16) + '" y="' + (midY - 8) + '" ' + smallLabelAttrs + '>Стойка фермы</text>' +
+        '</g>' +
+        diagramPartOpen("gusset", "Фанерные накладки / МЗП", gussetInfo) +
+          '<path d="M ' + cx + ' ' + (ridgeY - 10) + ' L ' + (cx + 15) + ' ' + (ridgeY + 13) + ' L ' + cx + ' ' +
+            (ridgeY + 27) + ' L ' + (cx - 15) + ' ' + (ridgeY + 13) + ' Z" fill="#145d8a" fill-opacity="0.9" stroke="#ffffff" stroke-width="1.5"></path>' +
+          '<path d="M ' + (leftX - 12) + ' ' + (eaveY + 12) + ' L ' + (leftX + 28) + ' ' + (eaveY + 12) + ' L ' +
+            (leftX + 18) + ' ' + (eaveY - 18) + ' L ' + (leftX - 8) + ' ' + (eaveY - 6) +
+            ' Z" fill="#145d8a" fill-opacity="0.9" stroke="#ffffff" stroke-width="1.5"></path>' +
+          '<path d="M ' + (rightX + 12) + ' ' + (eaveY + 12) + ' L ' + (rightX - 28) + ' ' + (eaveY + 12) + ' L ' +
+            (rightX - 18) + ' ' + (eaveY - 18) + ' L ' + (rightX + 8) + ' ' + (eaveY - 6) +
+            ' Z" fill="#145d8a" fill-opacity="0.9" stroke="#ffffff" stroke-width="1.5"></path>' +
+          '<rect x="' + (cx - 18) + '" y="' + (eaveY - 13) + '" width="36" height="22" rx="3" fill="#145d8a" fill-opacity="0.9" stroke="#ffffff" stroke-width="1.5"></rect>' +
+          '<text x="' + (cx + 34) + '" y="' + (ridgeY - 10) + '" ' + labelAttrs + '>Накладки / МЗП</text>' +
+        '</g>';
+    }
+
+    return defs + base + dims + structure + badges;
+  }
+
+  function renderDiagram(result) {
+    if (!diagram) {
+      return;
+    }
+
+    diagram.innerHTML = buildDiagramSvg(result);
+    pinnedDiagramPart = null;
+    hoverDiagramPart = null;
+
+    if (diagramInfoOutput) {
+      diagramInfoOutput.textContent = defaultDiagramInfo(result.scheme);
+    }
+  }
+
+  function findDiagramPart(target) {
+    return target && typeof target.closest === "function" ? target.closest("[data-part]") : null;
+  }
+
+  function refreshDiagramState() {
+    if (!diagram) {
+      return;
+    }
+
+    const activePart = hoverDiagramPart || pinnedDiagramPart;
+    diagram.querySelectorAll("[data-part]").forEach((part) => {
+      if (part === activePart) {
+        part.setAttribute("filter", "url(#truss-glow)");
+        part.setAttribute("aria-pressed", "true");
+      } else {
+        part.removeAttribute("filter");
+        part.setAttribute("aria-pressed", "false");
+      }
+    });
+
+    if (diagramInfoOutput) {
+      diagramInfoOutput.textContent = activePart
+        ? activePart.getAttribute("data-info")
+        : defaultDiagramInfo(getScheme());
+    }
   }
 
   function calculate() {
@@ -323,6 +558,8 @@
       recommendation
     };
 
+    renderDiagram(lastResult);
+
     return lastResult;
   }
 
@@ -442,6 +679,69 @@
       clampInputToRange(input);
       calculate();
     });
+
+    if (diagram) {
+      diagram.addEventListener("click", (event) => {
+        const part = findDiagramPart(event.target);
+        if (!part) {
+          return;
+        }
+        pinnedDiagramPart = pinnedDiagramPart === part ? null : part;
+        refreshDiagramState();
+      });
+
+      diagram.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") {
+          return;
+        }
+        const part = findDiagramPart(event.target);
+        if (!part) {
+          return;
+        }
+        event.preventDefault();
+        pinnedDiagramPart = pinnedDiagramPart === part ? null : part;
+        refreshDiagramState();
+      });
+
+      diagram.addEventListener("mouseover", (event) => {
+        const part = findDiagramPart(event.target);
+        if (!part || part === hoverDiagramPart) {
+          return;
+        }
+        hoverDiagramPart = part;
+        refreshDiagramState();
+      });
+
+      diagram.addEventListener("mouseout", (event) => {
+        const part = findDiagramPart(event.target);
+        if (!part || part !== hoverDiagramPart) {
+          return;
+        }
+        if (event.relatedTarget && part.contains(event.relatedTarget)) {
+          return;
+        }
+        hoverDiagramPart = null;
+        refreshDiagramState();
+      });
+
+      diagram.addEventListener("focusin", (event) => {
+        const part = findDiagramPart(event.target);
+        if (!part) {
+          return;
+        }
+        hoverDiagramPart = part;
+        refreshDiagramState();
+      });
+
+      diagram.addEventListener("focusout", (event) => {
+        const part = findDiagramPart(event.target);
+        if (!part || part !== hoverDiagramPart) {
+          return;
+        }
+        hoverDiagramPart = null;
+        refreshDiagramState();
+      });
+    }
 
     copyButton.addEventListener("click", copyEstimate);
 

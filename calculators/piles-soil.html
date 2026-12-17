@@ -182,6 +182,50 @@
               <small>При консольном выносе к длине каждой лаги добавляется 0,3 м свеса за последнюю сваю.</small>
             </div>
 
+            <div class="field field--wide">
+              <label for="base-shape">Форма основания</label>
+              <select id="base-shape">
+                <option value="rect" selected>Прямоугольник</option>
+                <option value="l">Г-образная</option>
+                <option value="u">П-образная</option>
+                <option value="free">Свободный контур по участкам</option>
+              </select>
+              <small>Для Г- и П-образной формы задаётся глубина крыла; для свободного контура участки добавляются кнопкой и замыкаются автоматически.</small>
+            </div>
+
+            <div class="field" id="wing-length-field" hidden>
+              <label for="wing-length">Глубина крыла, м</label>
+              <div class="input-suffix">
+                <input id="wing-length" type="number" min="1" max="15" step="0.1" value="3" inputmode="decimal">
+                <span>м</span>
+              </div>
+              <small>Г-образная форма: крыло по длине; П-образная: два крыла по длине с обеих сторон.</small>
+            </div>
+
+            <div class="field field--wide" id="free-contour-field" hidden>
+              <span class="field__label">Свободный контур по участкам стен</span>
+              <div class="field__controls">
+                <select id="segment-angle" aria-label="Направление участка">
+                  <option value="90" selected>90° (прямой угол)</option>
+                  <option value="45">45° (эркер)</option>
+                </select>
+                <div class="input-suffix">
+                  <input id="segment-length" type="number" min="0.5" max="30" step="0.1" value="2" inputmode="decimal">
+                  <span>м</span>
+                </div>
+                <button class="btn" type="button" id="add-segment">+ Участок стены</button>
+              </div>
+              <small>Участки добавляются подряд под углами 90° или 45°; контур замыкается автоматически от конца к началу.</small>
+              <ul class="segment-list" id="segment-list"></ul>
+            </div>
+
+            <div class="field field--wide" id="attach-wall-field" hidden>
+              <label class="mode-switch__option">
+                <input type="checkbox" id="attach-wall">
+                <span>Отметить стену примыкания к дому (режим пристроя)</span>
+              </label>
+            </div>
+
             <div class="field">
               <label for="house-length">Длина, м</label>
               <div class="input-suffix">
@@ -264,8 +308,8 @@
             <div class="field">
               <label for="joist-direction">Направление укладки лаг</label>
               <select id="joist-direction">
-                <option value="width" selected>Поперёк ширины (лаги = ширине)</option>
-                <option value="length">Поперёк длины (лаги = длине)</option>
+                <option value="width" selected>Поперёк (по короткому пролёту) — лаги поперёк ширины</option>
+                <option value="length">Вдоль (лаги вдоль длины)</option>
               </select>
             </div>
 
