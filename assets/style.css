@@ -55,6 +55,65 @@ body {
   background-size: 32px 32px;
 }
 
+/* ---------- Тематические фоны разделов ----------
+   Класс theme-* навешивается скриптом export-estimate.js
+   по имени файла страницы. Паттерны — бесшовные SVG
+   с непрозрачностью 4–6%, акценты — через --accent. */
+
+/* Мебель и ЛДСП: тёплый древесный тон, схема раскроя листа и мебельные петли */
+body.theme-furniture {
+  --bg: #f6efe4;
+  --accent: #a06a2c;
+  --accent-dark: #7c4f1d;
+  --accent-soft: #f4e7d3;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%237a4f1d' stroke-opacity='0.05' stroke-width='2'%3E%3Crect x='10' y='10' width='120' height='78' rx='3'/%3E%3Cpath d='M10 40h120M50 10v30M90 40v48'/%3E%3Ccircle cx='35' cy='115' r='13'/%3E%3Ccircle cx='35' cy='115' r='4'/%3E%3Ccircle cx='80' cy='115' r='13'/%3E%3Ccircle cx='80' cy='115' r='4'/%3E%3Cpath d='M110 102h20v26h-20z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Напольные покрытия: песочный тон, паркетная «ёлочка» и ламинат */
+body.theme-flooring {
+  --bg: #f5efe2;
+  --accent: #8f6a34;
+  --accent-dark: #6f5024;
+  --accent-soft: #f3ead6;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%238a6a35' stroke-opacity='0.05' stroke-width='2'%3E%3Crect x='0.5' y='0.5' width='38' height='38'/%3E%3Cpath d='M0 10h38M0 20h38M0 30h38'/%3E%3Crect x='40.5' y='40.5' width='38' height='38'/%3E%3Cpath d='M50 40v38M60 40v38M70 40v38'/%3E%3Cpath d='M40 20l20-20M60 20l20-20M0 40l20 20M0 60l20 20M20 40l20 20M20 60l20 20'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Краска, отделка и стены: светлый серо-голубой тон, валик, кисть и шпатель */
+body.theme-paint {
+  --bg: #eef2f5;
+  --accent: #4a7ba6;
+  --accent-dark: #35618a;
+  --accent-soft: #e3edf5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='120' viewBox='0 0 140 120'%3E%3Cg fill='none' stroke='%234a6b8a' stroke-opacity='0.05' stroke-width='2'%3E%3Crect x='14' y='14' width='52' height='18' rx='5'/%3E%3Cpath d='M66 23h14v18h-8v14'/%3E%3Cpath d='M20 78h34v10h-34zM54 83h16M24 88v10M32 88v12M40 88v10M48 88v12'/%3E%3Cpath d='M96 58h34l-17 30zM113 58V44'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Кровля и фасады: тёплый терракотово-серый тон, волны металлочерепицы и конёк */
+body.theme-roof {
+  --bg: #f1ece7;
+  --accent: #b0552f;
+  --accent-dark: #8c4224;
+  --accent-soft: #f7e5db;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80' viewBox='0 0 120 80'%3E%3Cg fill='none' stroke='%239c5a3c' stroke-opacity='0.05' stroke-width='2'%3E%3Cpath d='M0 6h120' stroke-width='3'/%3E%3Cpath d='M0 20q15-12 30 0t30 0t30 0t30 0'/%3E%3Cpath d='M0 44q15-12 30 0t30 0t30 0t30 0'/%3E%3Cpath d='M0 68q15-12 30 0t30 0t30 0t30 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Каркасный дом и фундамент: чертёжный светло-синий тон, стойки с укосинами и сваи */
+body.theme-frame {
+  --bg: #e9f0f7;
+  --accent: #3a6ea5;
+  --accent-dark: #2a5480;
+  --accent-soft: #e2ecf6;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='120' viewBox='0 0 140 120'%3E%3Cg fill='none' stroke='%2333608f' stroke-opacity='0.05' stroke-width='2'%3E%3Cpath d='M14 14h112M14 106h112'/%3E%3Cpath d='M24 14v92M64 14v92M104 14v92'/%3E%3Cpath d='M24 106l40-92M64 106l40-92'/%3E%3Cpath d='M24 106v10M64 106v10M104 106v10M16 116h16M56 116h16M96 116h16'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Инженерные системы: технический мятно-стальной тон, трубы, углы и электрические схемы */
+body.theme-engineering {
+  --bg: #ecf2f0;
+  --accent: #0f766e;
+  --accent-dark: #0b5a54;
+  --accent-soft: #e0f0ed;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='120' viewBox='0 0 140 120'%3E%3Cg fill='none' stroke='%232f6e63' stroke-opacity='0.05' stroke-width='2'%3E%3Cpath d='M10 26h44a12 12 0 0 1 12 12v44'/%3E%3Cpath d='M6 20v12M60 82h12'/%3E%3Cpath d='M130 58h-36a10 10 0 0 0-10 10v36'/%3E%3Cpath d='M18 104h26V84h34'/%3E%3Ccircle cx='18' cy='104' r='3'/%3E%3Ccircle cx='78' cy='84' r='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+
 img,
 svg {
   max-width: 100%;
@@ -192,6 +251,77 @@ h3 {
   text-decoration: none;
 }
 
+/* ---------- Кнопка-переключатель темы ---------- */
+
+.theme-toggle-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  margin-left: 8px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--accent-dark);
+  cursor: pointer;
+  overflow: hidden;
+  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease,
+    transform 0.15s ease, box-shadow 0.25s ease;
+}
+
+.theme-toggle-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 2px 8px rgba(20, 93, 138, 0.18);
+}
+
+.theme-toggle-btn:active {
+  transform: scale(0.94);
+}
+
+.theme-toggle-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.theme-toggle-btn__icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  transition: transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.3s ease;
+}
+
+.theme-toggle-btn__icon--moon {
+  position: absolute;
+  transform: translateY(26px) rotate(90deg);
+  opacity: 0;
+}
+
+body.dark-theme .theme-toggle-btn {
+  border-color: #3d5a80;
+  background: #1b2836;
+  color: #ffd97a;
+}
+
+body.dark-theme .theme-toggle-btn:hover {
+  background: #22334a;
+  border-color: #5b8bc0;
+  box-shadow: 0 2px 10px rgba(90, 140, 200, 0.25);
+}
+
+body.dark-theme .theme-toggle-btn__icon--sun {
+  transform: translateY(-26px) rotate(-90deg);
+  opacity: 0;
+}
+
+body.dark-theme .theme-toggle-btn__icon--moon {
+  transform: translateY(0) rotate(0);
+  opacity: 1;
+}
+
 /* ---------- Главная ---------- */
 
 .hero {
@@ -317,11 +447,16 @@ h3 {
 }
 
 .category {
+  --cat-accent: var(--accent);
+  --cat-accent-dark: var(--accent-dark);
+  --cat-accent-soft: var(--accent-soft);
   margin-bottom: 22px;
   padding: clamp(18px, 3vw, 26px);
   border: 1px solid var(--line);
+  border-top: 4px solid var(--cat-accent);
   border-radius: var(--radius);
-  background: var(--surface);
+  background:
+    linear-gradient(180deg, var(--cat-accent-soft) 0%, var(--surface) 110px);
   box-shadow: var(--shadow);
 }
 
@@ -442,6 +577,133 @@ h3 {
 .card__tag {
   align-self: flex-start;
   margin-bottom: 2px;
+}
+
+/* ---------- Тематическое оформление разделов карточек и бейджей ----------
+   Класс theme-* навешивается на body скриптом export-estimate.js.
+   Внутри раздела карточки и бейджи получают цветную акцентную полосу
+   и подсвеченный бейдж категории. */
+
+body.theme-furniture {
+  --cat-accent: #c07f2e;
+  --cat-accent-dark: #8a5a1c;
+  --cat-accent-soft: #f6e8d2;
+  --cat-badge-bg: #f3dfc0;
+  --cat-badge-border: #ddb87f;
+  --cat-badge-ink: #7c4f1d;
+}
+
+body.theme-flooring {
+  --cat-accent: #c9a24b;
+  --cat-accent-dark: #96742a;
+  --cat-accent-soft: #f5ecd6;
+  --cat-badge-bg: #f2e6c3;
+  --cat-badge-border: #dcc488;
+  --cat-badge-ink: #7a5c1e;
+}
+
+body.theme-paint {
+  --cat-accent: #6fa8dc;
+  --cat-accent-dark: #3f78ab;
+  --cat-accent-soft: #e4effa;
+  --cat-badge-bg: #d8e9f8;
+  --cat-badge-border: #a8c8e4;
+  --cat-badge-ink: #2f5f8c;
+}
+
+body.theme-roof {
+  --cat-accent: #c46a45;
+  --cat-accent-dark: #97492a;
+  --cat-accent-soft: #f7e6dc;
+  --cat-badge-bg: #f4d9cb;
+  --cat-badge-border: #dfa88d;
+  --cat-badge-ink: #8c4224;
+}
+
+body.theme-frame {
+  --cat-accent: #3a6ea5;
+  --cat-accent-dark: #2a5480;
+  --cat-accent-soft: #e2ecf6;
+  --cat-badge-bg: #d5e4f2;
+  --cat-badge-border: #a3c1dc;
+  --cat-badge-ink: #24496f;
+}
+
+body.theme-engineering {
+  --cat-accent: #35a58c;
+  --cat-accent-dark: #1f7a66;
+  --cat-accent-soft: #def0ea;
+  --cat-badge-bg: #cfeae1;
+  --cat-badge-border: #93cbb9;
+  --cat-badge-ink: #175f50;
+}
+
+/* Карточки внутри раздела: цветная левая полоса и тематический градиент */
+body[class*="theme-"] .cards .card {
+  border-left: 4px solid var(--cat-accent);
+  background:
+    linear-gradient(135deg, var(--cat-accent-soft) 0%, var(--surface-soft) 55%);
+}
+
+body[class*="theme-"] .cards .card:hover {
+  border-color: var(--line);
+  border-left-color: var(--cat-accent-dark);
+  box-shadow: 0 8px 20px rgba(16, 35, 47, 0.09), 0 0 0 1px var(--cat-accent-soft);
+}
+
+body[class*="theme-"] .cards .card--soon {
+  border-left-color: var(--cat-accent);
+  opacity: 0.85;
+}
+
+body[class*="theme-"] .cards .card__arrow {
+  color: var(--cat-accent-dark);
+}
+
+/* Подсвеченный бейдж категории в разделе */
+body[class*="theme-"] .category__head .badge:not(.badge--live):not(.badge--soon),
+body[class*="theme-"] .card__tag {
+  background: var(--cat-badge-bg);
+  border-color: var(--cat-badge-border);
+  color: var(--cat-badge-ink);
+}
+
+/* На главной (без theme-*) бейджи с текстом раздела окрашиваются по классам
+   badge--furniture и т.п., если они есть; иначе остаётся нейтральный вид */
+.badge--furniture {
+  background: #f3dfc0;
+  border-color: #ddb87f;
+  color: #7c4f1d;
+}
+
+.badge--flooring {
+  background: #f2e6c3;
+  border-color: #dcc488;
+  color: #7a5c1e;
+}
+
+.badge--paint {
+  background: #d8e9f8;
+  border-color: #a8c8e4;
+  color: #2f5f8c;
+}
+
+.badge--roof {
+  background: #f4d9cb;
+  border-color: #dfa88d;
+  color: #8c4224;
+}
+
+.badge--frame {
+  background: #d5e4f2;
+  border-color: #a3c1dc;
+  color: #24496f;
+}
+
+.badge--engineering {
+  background: #cfeae1;
+  border-color: #93cbb9;
+  color: #175f50;
 }
 
 /* ---------- Рекламные слоты ---------- */
@@ -2251,5 +2513,777 @@ h3 {
   .foundation-scheme {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+}
+
+/* ---------- Панель экспорта расчёта ---------- */
+
+.export-panel {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.export-panel__title {
+  margin: 0 0 10px;
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.export-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.export-panel__btn {
+  flex: 1 1 180px;
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+}
+
+.export-panel__btn.is-copied {
+  border-color: #9fd3b8;
+  background: var(--ok-soft);
+  color: #11643f;
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .export-panel {
+    padding: 12px;
+  }
+
+  .export-panel__btn {
+    flex-basis: 100%;
+  }
+}
+
+/* ---------- Печать / PDF ---------- */
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    background-image: none !important;
+    color: #000 !important;
+  }
+
+  .site-header,
+  .site-nav,
+  .site-footer,
+  .ad-slot,
+  .export-panel,
+  .actions,
+  .btn,
+  .btn-remove,
+  .toast,
+  .breadcrumbs,
+  .page-head__lead,
+  .seo-block,
+  .hint-box,
+  .usage,
+  .status,
+  .recommend,
+  .species-note,
+  .scheme-tabs,
+  .scheme-tab,
+  .details-panel .col-action,
+  .field small {
+    display: none !important;
+  }
+
+  .page-head {
+    padding: 0 0 10px !important;
+  }
+
+  .page-head h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+
+  .calc-layout,
+  .calc-main,
+  .panel,
+  .results,
+  .details-panel,
+  .cutting-results,
+  .scheme-grid,
+  .scheme,
+  .foundation-scheme,
+  .table-scroll {
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    max-width: none !important;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+
+  .calc-layout {
+    margin: 0 !important;
+  }
+
+  .calc-main,
+  .details-panel,
+  .cutting-results,
+  .scheme-grid {
+    margin: 0 0 12px !important;
+  }
+
+  .panel,
+  .results,
+  .scheme,
+  .foundation-scheme {
+    margin: 0 0 12px !important;
+    padding: 10px 12px !important;
+    border: 1px solid #c3ccd4 !important;
+    border-radius: 0 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .panel__title {
+    margin: 0 0 10px !important;
+    padding-bottom: 8px !important;
+    border-bottom: 1px solid #c3ccd4 !important;
+    font-size: 1rem;
+  }
+
+  .form-grid {
+    gap: 8px 16px !important;
+  }
+
+  .field {
+    gap: 2px !important;
+  }
+
+  .field > label,
+  .field__label {
+    color: #000 !important;
+    font-size: 0.78rem;
+  }
+
+  .field input,
+  .field select,
+  .field textarea,
+  .table input,
+  .table select {
+    min-height: 0 !important;
+    padding: 2px 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid #b8c2cc !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #000 !important;
+    font-weight: 600;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .input-suffix input {
+    padding-right: 38px !important;
+  }
+
+  .input-suffix span {
+    right: 0 !important;
+    color: #000 !important;
+    font-size: 0.78rem;
+  }
+
+  .mode-switch {
+    display: block !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  .mode-switch__option {
+    display: none !important;
+  }
+
+  .mode-switch__option.is-active,
+  .mode-switch__option:has(input:checked) {
+    display: flex !important;
+    justify-content: flex-start !important;
+    min-height: 0 !important;
+    padding: 2px 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #000 !important;
+    font-weight: 600;
+  }
+
+  table {
+    width: 100% !important;
+    min-width: 0 !important;
+    border-collapse: collapse !important;
+    font-size: 9.5pt !important;
+  }
+
+  th,
+  td {
+    padding: 5px 7px !important;
+    border: 1px solid #b8c2cc !important;
+    background: #fff !important;
+    color: #000 !important;
+    white-space: normal !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .scheme svg,
+  .scheme-svg,
+  .foundation-svg__canvas,
+  .cutting-sheet svg {
+    width: 100%;
+    height: auto;
+    max-height: 120mm;
+  }
+
+  .cutting-sheet {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+/* ==========================================================================
+   Тёмная чертёжная тема (Blueprint)
+   Ночной архитектурный чертёж: тёмно-графитовый фон с сине-голубой сеткой,
+   тёмные карточки с тонкой светящейся рамкой, приглушённые SVG-паттерны.
+   ========================================================================== */
+
+body.dark-theme {
+  --bg: #10161d;
+  --surface: #171f28;
+  --surface-soft: #1c2530;
+  --ink: #e6edf4;
+  --ink-soft: #b3c1cf;
+  --muted: #8494a4;
+  --line: #2b3947;
+  --line-strong: #3b4d5f;
+  --accent: #6aa9d8;
+  --accent-dark: #9cc6e8;
+  --accent-soft: #1e3245;
+  --teal: #5fc2ad;
+  --amber: #e0a35c;
+  --danger: #e57a70;
+  --danger-soft: #3a2222;
+  --ok-soft: #17302a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(rgba(120, 170, 220, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 170, 220, 0.05) 1px, transparent 1px);
+}
+
+/* Приглушённые светлые SVG-паттерны разделов в тёмной теме */
+body.dark-theme.theme-furniture {
+  --bg: #191510;
+  --accent: #d9a35e;
+  --accent-dark: #ecc08a;
+  --accent-soft: #2c2214;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%23e8c48c' stroke-opacity='0.07' stroke-width='2'%3E%3Crect x='10' y='10' width='120' height='78' rx='3'/%3E%3Cpath d='M10 40h120M50 10v30M90 40v48'/%3E%3Ccircle cx='35' cy='115' r='13'/%3E%3Ccircle cx='35' cy='115' r='4'/%3E%3Ccircle cx='80' cy='115' r='13'/%3E%3Ccircle cx='80' cy='115' r='4'/%3E%3Cpath d='M110 102h20v26h-20z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+body.dark-theme.theme-flooring {
+  --bg: #18150e;
+  --accent: #d8b76a;
+  --accent-dark: #e9cd8d;
+  --accent-soft: #2b2413;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23e6cd8f' stroke-opacity='0.07' stroke-width='2'%3E%3Crect x='0.5' y='0.5' width='38' height='38'/%3E%3Cpath d='M0 10h38M0 20h38M0 30h38'/%3E%3Crect x='40.5' y='40.5' width='38' height='38'/%3E%3Cpath d='M50 40v38M60 40v38M70 40v38'/%3E%3Cpath d='M40 20l20-20M60 20l20-20M0 40l20 20M0 60l20 20M20 40l20 20M20 60l20 20'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+body.dark-theme.theme-paint {
+  --bg: #101720;
+  --accent: #7fb3dd;
+  --accent-dark: #a5cbea;
+  --accent-soft: #1a2836;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='120' viewBox='0 0 140 120'%3E%3Cg fill='none' stroke='%23a9c8e6' stroke-opacity='0.07' stroke-width='2'%3E%3Crect x='14' y='14' width='52' height='18' rx='5'/%3E%3Cpath d='M66 23h14v18h-8v14'/%3E%3Cpath d='M20 78h34v10h-34zM54 83h16M24 88v10M32 88v12M40 88v10M48 88v12'/%3E%3Cpath d='M96 58h34l-17 30zM113 58V44'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+body.dark-theme.theme-roof {
+  --bg: #1a1310;
+  --accent: #d98a63;
+  --accent-dark: #eaa886;
+  --accent-soft: #2e1e15;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80' viewBox='0 0 120 80'%3E%3Cg fill='none' stroke='%23e6a988' stroke-opacity='0.07' stroke-width='2'%3E%3Cpath d='M0 6h120' stroke-width='3'/%3E%3Cpath d='M0 20q15-12 30 0t30 0t30 0t30 0'/%3E%3Cpath d='M0 44q15-12 30 0t30 0t30 0t30 0'/%3E%3Cpath d='M0 68q15-12 30 0t30 0t30 0t30 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+body.dark-theme.theme-frame {
+  --bg: #0f151d;
+  --accent: #6f9fce;
+  --accent-dark: #9dc2e4;
+  --accent-soft: #182634;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='120' viewBox='0 0 140 120'%3E%3Cg fill='none' stroke='%2393bce0' stroke-opacity='0.07' stroke-width='2'%3E%3Cpath d='M14 14h112M14 106h112'/%3E%3Cpath d='M24 14v92M64 14v92M104 14v92'/%3E%3Cpath d='M24 106l40-92M64 106l40-92'/%3E%3Cpath d='M24 106v10M64 106v10M104 106v10M16 116h16M56 116h16M96 116h16'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+body.dark-theme.theme-engineering {
+  --bg: #0f1715;
+  --accent: #63c2ab;
+  --accent-dark: #8dd8c5;
+  --accent-soft: #16302a;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='120' viewBox='0 0 140 120'%3E%3Cg fill='none' stroke='%238fd4c2' stroke-opacity='0.07' stroke-width='2'%3E%3Cpath d='M10 26h44a12 12 0 0 1 12 12v44'/%3E%3Cpath d='M6 20v12M60 82h12'/%3E%3Cpath d='M130 58h-36a10 10 0 0 0-10 10v36'/%3E%3Cpath d='M18 104h26V84h34'/%3E%3Ccircle cx='18' cy='104' r='3'/%3E%3Ccircle cx='78' cy='84' r='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Шапка и подвал */
+body.dark-theme .site-header {
+  background: rgba(19, 27, 36, 0.92);
+  border-bottom-color: var(--line);
+}
+
+body.dark-theme .site-nav a {
+  color: var(--ink-soft);
+}
+
+body.dark-theme .site-nav a:hover {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+body.dark-theme .brand {
+  color: var(--ink);
+}
+
+body.dark-theme .brand__text small {
+  color: var(--muted);
+}
+
+body.dark-theme .site-footer {
+  background: rgba(19, 27, 36, 0.7);
+  border-top-color: var(--line);
+}
+
+/* Панели, карточки, категории */
+body.dark-theme .hero__panel {
+  border-color: var(--line);
+  background:
+    radial-gradient(900px 360px at 90% -10%, rgba(106, 169, 216, 0.12), transparent 60%),
+    linear-gradient(180deg, #1a2430 0%, #151d27 100%);
+  box-shadow: 0 0 0 1px rgba(106, 169, 216, 0.12), var(--shadow);
+}
+
+body.dark-theme .hero__kicker {
+  border-color: var(--line-strong);
+}
+
+body.dark-theme .hero__panel::after {
+  border-color: rgba(106, 169, 216, 0.18);
+  box-shadow:
+    0 0 0 30px rgba(106, 169, 216, 0.05),
+    0 0 0 60px rgba(106, 169, 216, 0.03);
+}
+
+body.dark-theme .panel,
+body.dark-theme .seo-block,
+body.dark-theme .export-panel {
+  border-color: var(--line);
+  box-shadow: 0 0 0 1px rgba(106, 169, 216, 0.08), var(--shadow);
+}
+
+body.dark-theme .category {
+  border-color: var(--line);
+  border-top-color: var(--cat-accent);
+  background:
+    linear-gradient(180deg, var(--cat-accent-soft) 0%, var(--surface) 110px);
+  box-shadow: 0 0 0 1px rgba(106, 169, 216, 0.08), var(--shadow);
+}
+
+body.dark-theme .category__head {
+  border-bottom-color: var(--line);
+}
+
+body.dark-theme .card {
+  border-color: var(--line);
+  background: linear-gradient(135deg, var(--cat-accent-soft) 0%, var(--surface-soft) 60%);
+  box-shadow: 0 0 0 1px rgba(106, 169, 216, 0.06);
+}
+
+body.dark-theme .card:hover {
+  border-color: var(--line-strong);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--cat-accent);
+}
+
+body.dark-theme .card--soon {
+  background: var(--surface-soft);
+}
+
+body.dark-theme .card--soon:hover {
+  box-shadow: 0 0 0 1px rgba(106, 169, 216, 0.06);
+}
+
+/* Поля ввода и элементы форм */
+body.dark-theme .search input,
+body.dark-theme .field input,
+body.dark-theme .field select,
+body.dark-theme .table input,
+body.dark-theme .table select {
+  border-color: var(--line-strong);
+  background: #121a23;
+  color: var(--ink);
+}
+
+body.dark-theme .search input::placeholder {
+  color: #6b7b8b;
+}
+
+body.dark-theme .search input:focus,
+body.dark-theme .field input:focus,
+body.dark-theme .field select:focus,
+body.dark-theme .table input:focus,
+body.dark-theme .table select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(106, 169, 216, 0.2);
+}
+
+body.dark-theme .field input:invalid,
+body.dark-theme .table input:invalid {
+  border-color: #a05550;
+  background: #241718;
+}
+
+body.dark-theme .field select option {
+  background: #121a23;
+  color: var(--ink);
+}
+
+body.dark-theme .eps-zone .field input:disabled {
+  background: #141b23;
+  color: var(--muted);
+}
+
+body.dark-theme .mode-switch {
+  border-color: var(--line-strong);
+  background: var(--surface-soft);
+}
+
+body.dark-theme .mode-switch__option:hover {
+  background: #121a23;
+  color: var(--ink);
+}
+
+body.dark-theme .mode-switch__option.is-active {
+  background: #121a23;
+  border-color: var(--accent);
+  color: var(--accent-dark);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* Кнопки */
+body.dark-theme .btn {
+  border-color: var(--line-strong);
+  background: #1c2530;
+  color: var(--ink);
+}
+
+body.dark-theme .btn:hover {
+  background: #232f3c;
+  border-color: #4d637a;
+  color: var(--ink);
+}
+
+body.dark-theme .btn--primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #0e1620;
+  box-shadow: 0 2px 0 #3d7099;
+}
+
+body.dark-theme .btn--primary:hover {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+  color: #0e1620;
+}
+
+body.dark-theme .btn--ghost {
+  border-color: #2f4a63;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+body.dark-theme .btn--ghost:hover {
+  background: #24384d;
+  border-color: #3d5a78;
+  color: var(--accent-dark);
+}
+
+body.dark-theme .btn-remove {
+  border-color: #6b3835;
+  background: #1c2530;
+  color: var(--danger);
+}
+
+body.dark-theme .btn-remove:hover {
+  background: var(--danger-soft);
+  border-color: #8f4a45;
+}
+
+/* Таблицы и результаты */
+body.dark-theme .details-table td {
+  border-bottom-color: var(--line);
+}
+
+body.dark-theme .fasteners-table tfoot td,
+body.dark-theme .parts-table tfoot td {
+  background: var(--surface-soft);
+}
+
+body.dark-theme .bom-group td {
+  background: var(--surface-soft);
+  color: var(--accent-dark);
+}
+
+body.dark-theme .result {
+  border-color: var(--line);
+  background: var(--surface-soft);
+}
+
+body.dark-theme .result--total {
+  border-color: #2f4a63;
+  background: var(--accent-soft);
+}
+
+body.dark-theme .usage-bar {
+  border-color: var(--line-strong);
+  background: #121a23;
+}
+
+body.dark-theme .status {
+  border-color: #23493c;
+  background: var(--ok-soft);
+  color: #7fd4ae;
+}
+
+body.dark-theme .status--warn {
+  border-color: #5c4526;
+  background: #2c2213;
+  color: var(--amber);
+}
+
+body.dark-theme .status--error {
+  border-color: #6b3835;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* Рекламные слоты и подсказки */
+body.dark-theme .ad-slot {
+  border-color: var(--line-strong);
+  background:
+    repeating-linear-gradient(135deg, rgba(106, 169, 216, 0.04) 0 10px, transparent 10px 20px),
+    #141c25;
+  color: #6b7b8b;
+}
+
+body.dark-theme .hint-box {
+  background: var(--accent-soft);
+  color: var(--ink-soft);
+}
+
+body.dark-theme .formula {
+  background: #121a23;
+  color: var(--ink);
+}
+
+/* Бейджи и теги */
+body.dark-theme .badge {
+  background: var(--surface-soft);
+  border-color: var(--line-strong);
+  color: var(--ink-soft);
+}
+
+body.dark-theme .badge--live {
+  background: var(--ok-soft);
+  border-color: #23493c;
+  color: #7fd4ae;
+}
+
+body.dark-theme .badge--soon {
+  background: #2c2213;
+  border-color: #5c4526;
+  color: var(--amber);
+}
+
+body.dark-theme .edge-tag {
+  border-color: #2f4a63;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+body.dark-theme .edge-tag--none {
+  border-color: var(--line);
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+
+/* SVG-схемы: тёмный холст, приглушённые линии */
+body.dark-theme .cutting-sheet svg,
+body.dark-theme .radial-svg,
+body.dark-theme .foundation-svg,
+body.dark-theme .scheme-empty {
+  background: #121a23;
+}
+
+body.dark-theme .scheme,
+body.dark-theme .foundation-scheme,
+body.dark-theme .eps-zone,
+body.dark-theme .map-empty {
+  border-color: var(--line);
+  background: var(--surface-soft);
+}
+
+body.dark-theme .scheme-box,
+body.dark-theme .scheme-hinge,
+body.dark-theme .scheme-pile,
+body.dark-theme .scheme-plot {
+  fill: #1a2430;
+}
+
+body.dark-theme .scheme-wall,
+body.dark-theme .scheme-shelf,
+body.dark-theme .scheme-batten {
+  fill: #22344a;
+}
+
+body.dark-theme .scheme-bottom,
+body.dark-theme .scheme-flap,
+body.dark-theme .scheme-ins {
+  fill: #1e3245;
+}
+
+body.dark-theme .scheme-glass {
+  fill: #1c3a4a;
+  stroke: #5e93b0;
+}
+
+body.dark-theme .scheme-ins,
+body.dark-theme .scheme-gap,
+body.dark-theme .scheme-gap-mark,
+body.dark-theme .scheme-ins-line {
+  stroke: #b98a4a;
+}
+
+body.dark-theme .scheme-gap,
+body.dark-theme .scheme-shelf-load,
+body.dark-theme .scheme-ins,
+body.dark-theme .scheme-stud {
+  fill: #3a2f18;
+  stroke: #b98a4a;
+}
+
+body.dark-theme .scheme-hinge-line,
+body.dark-theme .scheme-house-hatch,
+body.dark-theme .scheme-hatch {
+  stroke: #3b4d5f;
+}
+
+body.dark-theme .scheme-joist {
+  stroke: #47677f;
+}
+
+body.dark-theme .plan-label,
+body.dark-theme .section-label {
+  stroke: #121a23;
+}
+
+body.dark-theme .cutting-part {
+  fill: #22344a;
+}
+
+body.dark-theme .cutting-grain-line {
+  stroke: #6f9fce;
+}
+
+body.dark-theme .cutting-grain-head {
+  fill: #6f9fce;
+}
+
+body.dark-theme .scheme-tab {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+
+body.dark-theme .scheme-tab:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+body.dark-theme .scheme-tab.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #0e1620;
+}
+
+/* Брендовый знак и прочее */
+body.dark-theme .brand__mark {
+  color: #0e1620;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+}
+
+body.dark-theme .toast {
+  background: #22344a;
+  color: var(--ink);
+}
+
+body.dark-theme .recommend__item {
+  border-color: var(--line);
+  background: var(--surface-soft);
+}
+
+body.dark-theme .recommend__item--active {
+  border-color: #23493c;
+  background: var(--ok-soft);
+  color: #7fd4ae;
+}
+
+body.dark-theme .export-panel__btn.is-copied {
+  border-color: #23493c;
+  background: var(--ok-soft);
+  color: #7fd4ae;
+}
+
+/* Печать всегда в светлом виде */
+@media print {
+  body.dark-theme,
+  body.dark-theme.theme-furniture,
+  body.dark-theme.theme-flooring,
+  body.dark-theme.theme-paint,
+  body.dark-theme.theme-roof,
+  body.dark-theme.theme-frame,
+  body.dark-theme.theme-engineering {
+    background: #fff !important;
+    background-image: none !important;
+  }
+
+  body.dark-theme .panel,
+  body.dark-theme .category,
+  body.dark-theme .card {
+    background: #fff !important;
+    box-shadow: none !important;
   }
 }

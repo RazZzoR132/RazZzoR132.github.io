@@ -51,13 +51,72 @@
           <h2 class="panel__title" id="params-title">Параметры системы <span>шаг 1</span></h2>
 
           <form class="form-grid" id="calc-form" onsubmit="return false;">
-            <div class="field">
+            <div class="field field--wide">
+              <span class="field__label">Тип крыши</span>
+              <div class="mode-switch mode-switch--four" role="radiogroup" aria-label="Тип крыши">
+                <label class="mode-switch__option is-active" data-roof-type-option="gable">
+                  <input type="radio" name="roof-type" value="gable" checked>
+                  <span>Двускатная классическая</span>
+                </label>
+                <label class="mode-switch__option" data-roof-type-option="mansard">
+                  <input type="radio" name="roof-type" value="mansard">
+                  <span>Мансардная ломаная (с П-образной рамой)</span>
+                </label>
+                <label class="mode-switch__option" data-roof-type-option="shed">
+                  <input type="radio" name="roof-type" value="shed">
+                  <span>Односкатная</span>
+                </label>
+                <label class="mode-switch__option" data-roof-type-option="hip">
+                  <input type="radio" name="roof-type" value="hip">
+                  <span>Вальмовая (четырёхскатная)</span>
+                </label>
+              </div>
+              <small>Тип крыши определяет набор полей и логику расчёта стропильной системы.</small>
+            </div>
+
+            <div class="field" data-roof-field="slope">
               <label for="slope-length">Длина ската, м</label>
               <div class="input-suffix">
                 <input id="slope-length" type="number" min="1" max="30" step="0.1" value="6" inputmode="decimal">
                 <span>м</span>
               </div>
               <small>Расстояние от конька до карниза по стропилу.</small>
+            </div>
+
+            <div class="field" data-roof-fields="mansard" hidden>
+              <label for="lower-slope">Длина нижнего (крутого) ската, м</label>
+              <div class="input-suffix">
+                <input id="lower-slope" type="number" min="1" max="30" step="0.1" value="3.2" inputmode="decimal">
+                <span>м</span>
+              </div>
+              <small>Нижний скат от карниза до узла излома.</small>
+            </div>
+
+            <div class="field" data-roof-fields="mansard" hidden>
+              <label for="upper-slope">Длина верхнего (пологого) ската, м</label>
+              <div class="input-suffix">
+                <input id="upper-slope" type="number" min="1" max="30" step="0.1" value="2.8" inputmode="decimal">
+                <span>м</span>
+              </div>
+              <small>Верхний скат от узла излома до конька.</small>
+            </div>
+
+            <div class="field" data-roof-fields="mansard" hidden>
+              <label for="mansard-post-height">Высота боковой стойки мансарды, м</label>
+              <div class="input-suffix">
+                <input id="mansard-post-height" type="number" min="1" max="4" step="0.1" value="2.2" inputmode="decimal">
+                <span>м</span>
+              </div>
+              <small>Вертикальная стойка П-образной рамы мансарды.</small>
+            </div>
+
+            <div class="field" data-roof-fields="mansard" hidden>
+              <label for="mansard-room-width">Ширина комнаты мансарды (длина ригеля/затяжки), м</label>
+              <div class="input-suffix">
+                <input id="mansard-room-width" type="number" min="2" max="12" step="0.1" value="4" inputmode="decimal">
+                <span>м</span>
+              </div>
+              <small>Пролёт потолочного ригеля П-образной рамы.</small>
             </div>
 
             <div class="field">
@@ -184,6 +243,33 @@
             </div>
           </div>
 
+          <div class="results__grid" id="roof-type-results" aria-live="polite" hidden>
+            <div class="result" data-roof-result="mansard" hidden>
+              <span class="result__label">Нижние стропильные ноги</span>
+              <span class="result__value" id="lower-legs-count">0 шт.</span>
+            </div>
+            <div class="result" data-roof-result="mansard" hidden>
+              <span class="result__label">Верхние стропильные ноги</span>
+              <span class="result__value" id="upper-legs-count">0 шт.</span>
+            </div>
+            <div class="result" data-roof-result="mansard" hidden>
+              <span class="result__label">П-образная рама мансарды</span>
+              <span class="result__value result__value--text" id="mansard-frame-info">0 шт.</span>
+            </div>
+            <div class="result" data-roof-result="mansard" hidden>
+              <span class="result__label">Накладки на узлы излома</span>
+              <span class="result__value" id="bend-gussets-count">0 шт.</span>
+            </div>
+            <div class="result" data-roof-result="hip" hidden>
+              <span class="result__label">Накосные (диагональные) стропила</span>
+              <span class="result__value" id="hip-rafter-count">4 шт.</span>
+            </div>
+            <div class="result" data-roof-result="hip" hidden>
+              <span class="result__label">Коэффициент нарожников</span>
+              <span class="result__value" id="hip-factor-info">+15 % к объёму стропил</span>
+            </div>
+          </div>
+
           <div class="hint-box" id="recommendation-box">
             <p id="rafters-recommendation">Рекомендация появится после ввода параметров.</p>
           </div>
@@ -274,6 +360,18 @@
           Высота в обеих схемах задаётся от перекрытия до конька.
         </p>
 
+        <h3>7. Мансардная ломаная крыша и вальмовая крыша</h3>
+        <code class="formula">Нижние и верхние ноги = 2 × Стропила (на оба ската)</code>
+        <code class="formula">V ломаных стропил = Ножи × Длина ската × Сечение</code>
+        <code class="formula">П-образная рама = стойки + ригель (ширина комнаты) + 2 прогона по длине крыши</code>
+        <code class="formula">Накладки на узлы излома = 4 × Стропила (2 узла × 2 стороны)</code>
+        <code class="formula">Вальма: V стропил × 1,15 (укороченные нарожники) + 4 накосных стропила</code>
+        <p>
+          Для мансардной ломаной обрешётка и контробрешётка считаются по сумме длин нижнего и
+          верхнего скатов. Для вальмовой крыши объём стропил увеличивается на 15 % с учётом
+          укороченных нарожников, дополнительно учитываются 4 накосных стропила.
+        </p>
+
         <h3>Что важно учитывать</h3>
         <ul>
           <li>Расчёт справочный: сечения и шаг проверяйте по нагрузке и пролёту.</li>
@@ -298,5 +396,6 @@
   <script>
     document.getElementById("footer-year").textContent = new Date().getFullYear();
   </script>
+  <script src="../assets/export-estimate.js" defer></script>
 </body>
 </html>

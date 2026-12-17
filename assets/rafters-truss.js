@@ -24,6 +24,20 @@
   const counterSectionSelect = document.getElementById("counter-section");
   const ridgeHeightInput = document.getElementById("ridge-height");
   const schemeOptions = Array.from(document.querySelectorAll("[data-scheme-option]"));
+  const roofTypeOptions = Array.from(document.querySelectorAll("[data-roof-type-option]"));
+  const slopeField = document.querySelector('[data-roof-field="slope"]');
+  const mansardFields = Array.from(document.querySelectorAll('[data-roof-fields="mansard"]'));
+  const lowerSlopeInput = document.getElementById("lower-slope");
+  const upperSlopeInput = document.getElementById("upper-slope");
+  const mansardPostInput = document.getElementById("mansard-post-height");
+  const mansardWidthInput = document.getElementById("mansard-room-width");
+  const roofTypeResults = document.getElementById("roof-type-results");
+  const mansardResults = Array.from(document.querySelectorAll('[data-roof-result="mansard"]'));
+  const hipResults = Array.from(document.querySelectorAll('[data-roof-result="hip"]'));
+  const lowerLegsOutput = document.getElementById("lower-legs-count");
+  const upperLegsOutput = document.getElementById("upper-legs-count");
+  const mansardFrameOutput = document.getElementById("mansard-frame-info");
+  const bendGussetsOutput = document.getElementById("bend-gussets-count");
 
   const rafterCountOutput = document.getElementById("rafter-count");
   const rafterVolumeOutput = document.getElementById("rafter-volume");
@@ -94,6 +108,37 @@
     schemeOptions.forEach((option) => {
       const input = option.querySelector("input");
       option.classList.toggle("is-active", Boolean(input && input.checked));
+    });
+  }
+
+  function getRoofType() {
+    const checked = document.querySelector('input[name="roof-type"]:checked');
+    return checked ? checked.value : "gable";
+  }
+
+  function syncRoofType() {
+    roofTypeOptions.forEach((option) => {
+      const input = option.querySelector("input");
+      option.classList.toggle("is-active", Boolean(input && input.checked));
+    });
+
+    const roofType = getRoofType();
+    const isMansard = roofType === "mansard";
+
+    if (slopeField) {
+      slopeField.hidden = isMansard;
+    }
+    mansardFields.forEach((field) => {
+      field.hidden = !isMansard;
+    });
+    if (roofTypeResults) {
+      roofTypeResults.hidden = roofType !== "mansard" && roofType !== "hip";
+    }
+    mansardResults.forEach((result) => {
+      result.hidden = !isMansard;
+    });
+    hipResults.forEach((result) => {
+      result.hidden = roofType !== "hip";
     });
   }
 
@@ -172,14 +217,191 @@
       label + '" aria-pressed="false" cursor="pointer">';
   }
 
-  function defaultDiagramInfo(scheme) {
+  function defaultDiagramInfo(scheme, roofType) {
+    if (roofType === "mansard") {
+      return "Наведите или нажмите на элемент схемы: нижний или верхний скат, стойку и ригель П-образной рамы, накладку узла излома.";
+    }
+    if (roofType === "shed") {
+      return "Наведите или нажмите на элемент схемы: стропильную ногу или стену опоры.";
+    }
+    if (roofType === "hip") {
+      return "Наведите или нажмите на элемент схемы: стропило, накосное (диагональное) стропило или конёк.";
+    }
     return scheme === "finnish"
       ? "Наведите или нажмите на элемент схемы: пояс фермы, раскос, стойку или накладку."
       : "Наведите или нажмите на элемент схемы: коньковый прогон, стойку, затяжку или стропило.";
   }
 
+  // Профиль мансардной ломаной крыши: пятиугольный контур + П-образная рама комнаты.
+  function buildMansardDiagramSvg(result) {
+    const data = result.mansardData;
+    const lower = data.lowerSlope;
+    const upper = data.upperSlope;
+    const postHeight = data.postHeight;
+    const roomWidth = data.roomWidth;
+
+    // Нижние скаты крутые (~60°), верхние — пологие (~30°).
+    const lowerAngle = Math.PI / 3;
+    const upperAngle = Math.PI / 6;
+    const projLower = lower * Math.cos(lowerAngle);
+    const projUpper = upper * Math.cos(upperAngle);
+    const span = projLower + projUpper;
+    const rise = lower * Math.sin(lowerAngle) + upper * Math.sin(upperAngle);
+    const lowerAngleDeg = Math.round(lowerAngle * 180 / Math.PI);
+    const upperAngleDeg = Math.round(upperAngle * 180 / Math.PI);
+
+    const cx = 330;
+    const eaveY = 330;
+    const scale = Math.min(500 / Math.max(0.1, span), 210 / Math.max(0.1, rise));
+    const halfPx = span * scale / 2;
+    const xL = cx - halfPx;
+    const xR = cx + halfPx;
+    const breakX = xL + projLower * scale;
+    const breakY = eaveY - lower * Math.sin(lowerAngle) * scale;
+    const ridgeY = eaveY - rise * scale;
+    const breakXr = xR - projLower * scale;
+
+    // Внутренний контур комнаты мансарды (П-образная рама).
+    // Верхние углы рамы совпадают с точками излома стропильных ног.
+    const leftPostX = breakX;
+    const rightPostX = breakXr;
+    const postTopY = breakY;
+
+    const lowerText = oneFormat.format(lower);
+    const upperText = oneFormat.format(upper);
+    const postText = oneFormat.format(postHeight);
+    const roomText = oneFormat.format(roomWidth);
+
+    const labelAttrs = 'font-size="13.5" fill="#243746" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"';
+    const smallLabelAttrs = 'font-size="13" fill="#243746" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"';
+
+    const defs =
+      '<defs>' +
+        '<filter id="truss-glow" x="-40%" y="-40%" width="180%" height="180%">' +
+          '<feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#e8590c" flood-opacity="0.85"></feDropShadow>' +
+        '</filter>' +
+      '</defs>';
+
+    const base =
+      '<title id="truss-svg-title">Схема стропильной системы: мансардная ломаная крыша</title>' +
+      '<desc id="truss-svg-desc">Нижний скат ' + lowerText + ' м под углом ' + lowerAngleDeg +
+        '°, верхний скат ' + upperText + ' м под углом ' + upperAngleDeg +
+        '°, П-образная рама комнаты мансарды шириной ' + roomText + ' м.</desc>' +
+      '<line x1="18" y1="' + eaveY + '" x2="682" y2="' + eaveY + '" stroke="#9fb3c8" stroke-width="1.5"></line>' +
+      '<text x="18" y="' + (eaveY - 6) + '" font-size="11.5" fill="#6b7f92">уровень перекрытия</text>' +
+      '<rect x="' + (xL - 9) + '" y="' + eaveY + '" width="18" height="16" rx="2" fill="#dbe7f0" stroke="#8aa0b4"></rect>' +
+      '<rect x="' + (xR - 9) + '" y="' + eaveY + '" width="18" height="16" rx="2" fill="#dbe7f0" stroke="#8aa0b4"></rect>';
+
+    // Пятиугольный ломаный контур крыши.
+    const structure =
+      diagramPartOpen("lower-slope", "Нижний (крутой) стропильный скат", "Длина " + lowerText +
+        " м, угол " + lowerAngleDeg + "°. Нижних стропильных ног на оба ската — " +
+        result.lowerLegsCount + " шт.") +
+        '<line x1="' + xL + '" y1="' + eaveY + '" x2="' + breakX + '" y2="' + breakY + '" stroke="transparent" stroke-width="22"></line>' +
+        '<line x1="' + xR + '" y1="' + eaveY + '" x2="' + breakXr + '" y2="' + breakY + '" stroke="transparent" stroke-width="22"></line>' +
+        '<line x1="' + xL + '" y1="' + eaveY + '" x2="' + breakX + '" y2="' + breakY + '" stroke="#145d8a" stroke-width="9" stroke-linecap="round"></line>' +
+        '<line x1="' + xR + '" y1="' + eaveY + '" x2="' + breakXr + '" y2="' + breakY + '" stroke="#145d8a" stroke-width="9" stroke-linecap="round"></line>' +
+        '<text x="' + ((xL + breakX) / 2 - 10) + '" y="' + ((eaveY + breakY) / 2 - 10) + '" text-anchor="end" ' + labelAttrs + '>Нижний скат ' + lowerText + ' м</text>' +
+      '</g>' +
+      diagramPartOpen("upper-slope", "Верхний (пологий) стропильный скат", "Длина " + upperText +
+        " м, угол " + upperAngleDeg + "°. Верхних стропильных ног на оба ската — " +
+        result.upperLegsCount + " шт.") +
+        '<line x1="' + breakX + '" y1="' + breakY + '" x2="' + cx + '" y2="' + ridgeY + '" stroke="transparent" stroke-width="22"></line>' +
+        '<line x1="' + breakXr + '" y1="' + breakY + '" x2="' + cx + '" y2="' + ridgeY + '" stroke="transparent" stroke-width="22"></line>' +
+        '<line x1="' + breakX + '" y1="' + breakY + '" x2="' + cx + '" y2="' + ridgeY + '" stroke="#145d8a" stroke-width="9" stroke-linecap="round"></line>' +
+        '<line x1="' + breakXr + '" y1="' + breakY + '" x2="' + cx + '" y2="' + ridgeY + '" stroke="#145d8a" stroke-width="9" stroke-linecap="round"></line>' +
+        '<text x="' + ((breakX + cx) / 2) + '" y="' + ((breakY + ridgeY) / 2 - 12) + '" text-anchor="middle" ' + labelAttrs + '>Верхний скат ' + upperText + ' м</text>' +
+      '</g>' +
+      diagramPartOpen("frame", "П-образная рама мансарды", "Стойки 100×100 мм высотой " + postText +
+        " м (" + result.mansardFrame.postsCount + " шт.), потолочный ригель " + roomText +
+        " м и два продольных прогона по длине крыши.") +
+        '<rect x="' + (leftPostX - 5) + '" y="' + postTopY + '" width="10" height="' +
+          Math.max(4, eaveY - postTopY) + '" rx="2" fill="#c98545" stroke="#8f4f1f" stroke-width="1.5"></rect>' +
+        '<rect x="' + (rightPostX - 5) + '" y="' + postTopY + '" width="10" height="' +
+          Math.max(4, eaveY - postTopY) + '" rx="2" fill="#c98545" stroke="#8f4f1f" stroke-width="1.5"></rect>' +
+        '<line x1="' + leftPostX + '" y1="' + postTopY + '" x2="' + rightPostX + '" y2="' + postTopY + '" stroke="#b26a2f" stroke-width="10" stroke-linecap="round"></line>' +
+        '<text x="' + cx + '" y="' + (postTopY + 20) + '" text-anchor="middle" ' + smallLabelAttrs + '>Ригель ' + roomText + ' м</text>' +
+        '<text x="' + (leftPostX - 12) + '" y="' + ((eaveY + postTopY) / 2) + '" text-anchor="end" ' + smallLabelAttrs + '>Стойка ' + postText + ' м</text>' +
+      '</g>' +
+      diagramPartOpen("bend-gusset", "Накладки на узлы излома скатов", "Фанерные или перфорированные накладки в узлах излома: " +
+        result.mansardFrame.gussetsCount + " шт. (2 узла × 2 стороны на каждую раму стропил).") +
+        '<circle cx="' + breakX + '" cy="' + breakY + '" r="10" fill="#145d8a" fill-opacity="0.9" stroke="#ffffff" stroke-width="1.5"></circle>' +
+        '<circle cx="' + breakXr + '" cy="' + breakY + '" r="10" fill="#145d8a" fill-opacity="0.9" stroke="#ffffff" stroke-width="1.5"></circle>' +
+      '</g>';
+
+    const badges =
+      '<rect x="18" y="16" width="230" height="30" rx="15" fill="#eaf4fb" stroke="#b9d7ea"></rect>' +
+      '<text x="32" y="36" font-size="14" font-weight="700" fill="#145d8a">Мансардная ломаная</text>' +
+      '<text x="682" y="37" text-anchor="end" font-size="14" font-weight="700" fill="#145d8a">' +
+        lowerAngleDeg + '° / ' + upperAngleDeg + '°</text>';
+
+    return defs + base + structure + badges;
+  }
+
+  // Профиль односкатной крыши: одна наклонная стропильная нога между стенами.
+  function buildShedDiagramSvg(result) {
+    const slope = result.slopeLength;
+    const angle = Math.PI / 9; // 20°.
+    const span = slope * Math.cos(angle);
+    const rise = slope * Math.sin(angle);
+
+    const cx = 330;
+    const eaveY = 330;
+    const scale = Math.min(460 / Math.max(0.1, span), 200 / Math.max(0.1, rise));
+    const halfPx = Math.max(80, span * scale / 2);
+    const xL = cx - halfPx;
+    const xR = cx + halfPx;
+    const highY = eaveY - rise * scale;
+    const angleDeg = Math.round(angle * 180 / Math.PI);
+    const slopeText = oneFormat.format(slope);
+
+    const labelAttrs = 'font-size="13.5" fill="#243746" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"';
+
+    const defs =
+      '<defs>' +
+        '<filter id="truss-glow" x="-40%" y="-40%" width="180%" height="180%">' +
+          '<feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#e8590c" flood-opacity="0.85"></feDropShadow>' +
+        '</filter>' +
+      '</defs>';
+
+    const base =
+      '<title id="truss-svg-title">Схема стропильной системы: односкатная крыша</title>' +
+      '<desc id="truss-svg-desc">Длина ската ' + slopeText + ' м, уклон ' + angleDeg + '°.</desc>' +
+      '<line x1="18" y1="' + eaveY + '" x2="682" y2="' + eaveY + '" stroke="#9fb3c8" stroke-width="1.5"></line>' +
+      '<text x="18" y="' + (eaveY - 6) + '" font-size="11.5" fill="#6b7f92">уровень перекрытия</text>';
+
+    const structure =
+      diagramPartOpen("wall", "Стены опоры", "Высокая стена — " + oneFormat.format(rise) +
+        " м, низкая стена — 0 м (опирание на мауэрлат).") +
+        '<rect x="' + (xL - 9) + '" y="' + highY + '" width="18" height="' + (eaveY - highY) + '" fill="#dbe7f0" stroke="#8aa0b4"></rect>' +
+        '<rect x="' + (xR - 9) + '" y="' + eaveY + '" width="18" height="16" rx="2" fill="#dbe7f0" stroke="#8aa0b4"></rect>' +
+      '</g>' +
+      diagramPartOpen("rafter", "Стропильная нога", "Длина ската " + slopeText + " м, уклон " +
+        angleDeg + "°, шаг " + intFormat.format(result.rafterStep) + " мм. Стропил — " +
+        result.rafterCount + " шт.") +
+        '<line x1="' + xL + '" y1="' + highY + '" x2="' + xR + '" y2="' + eaveY + '" stroke="transparent" stroke-width="22"></line>' +
+        '<line x1="' + xL + '" y1="' + highY + '" x2="' + xR + '" y2="' + eaveY + '" stroke="#145d8a" stroke-width="9" stroke-linecap="round"></line>' +
+        '<text x="' + cx + '" y="' + ((highY + eaveY) / 2 - 14) + '" text-anchor="middle" ' + labelAttrs + '>Скат ' + slopeText + ' м</text>' +
+      '</g>';
+
+    const badges =
+      '<rect x="18" y="16" width="170" height="30" rx="15" fill="#eaf4fb" stroke="#b9d7ea"></rect>' +
+      '<text x="32" y="36" font-size="14" font-weight="700" fill="#145d8a">Односкатная</text>' +
+      '<text x="682" y="37" text-anchor="end" font-size="14" font-weight="700" fill="#145d8a">Уклон ' +
+        angleDeg + '°</text>';
+
+    return defs + base + structure + badges;
+  }
+
   // Интерактивная 2D-схема поперечного разреза стропильной системы.
   function buildDiagramSvg(result) {
+    if (result.roofType === "mansard") {
+      return buildMansardDiagramSvg(result);
+    }
+    if (result.roofType === "shed") {
+      return buildShedDiagramSvg(result);
+    }
+
     const scheme = result.scheme;
     const slope = result.slopeLength;
     const height = result.ridgeHeight;
@@ -354,6 +576,19 @@
         '</g>';
     }
 
+    if (result.roofType === "hip") {
+      // Накосные (диагональные) стропила вальмовой крыши.
+      structure +=
+        diagramPartOpen("hip-rafter", "Накосное (диагональное) стропило", "4 накосных стропила от углов дома к коньку. Укороченные нарожники увеличивают объём стропил на 15 %.") +
+          '<line x1="' + leftX + '" y1="' + eaveY + '" x2="' + cx + '" y2="' + ridgeY + '" stroke="#e8590c" stroke-width="5" stroke-dasharray="10 6" stroke-linecap="round"></line>' +
+          '<line x1="' + rightX + '" y1="' + eaveY + '" x2="' + cx + '" y2="' + ridgeY + '" stroke="#e8590c" stroke-width="5" stroke-dasharray="10 6" stroke-linecap="round"></line>' +
+          '<text x="' + (cx + 16) + '" y="' + (ridgeY + 44) + '" ' + smallLabelAttrs + '>Накосные стропила (4 шт.)</text>' +
+        '</g>';
+      badges +=
+        '<rect x="208" y="16" width="150" height="30" rx="15" fill="#fdeee3" stroke="#f3c4a3"></rect>' +
+        '<text x="222" y="36" font-size="14" font-weight="700" fill="#c2410c">Вальмовая: +15 %</text>';
+    }
+
     return defs + base + dims + structure + badges;
   }
 
@@ -367,7 +602,7 @@
     hoverDiagramPart = null;
 
     if (diagramInfoOutput) {
-      diagramInfoOutput.textContent = defaultDiagramInfo(result.scheme);
+      diagramInfoOutput.textContent = defaultDiagramInfo(result.scheme, result.roofType);
     }
   }
 
@@ -394,7 +629,7 @@
     if (diagramInfoOutput) {
       diagramInfoOutput.textContent = activePart
         ? activePart.getAttribute("data-info")
-        : defaultDiagramInfo(getScheme());
+        : defaultDiagramInfo(getScheme(), getRoofType());
     }
   }
 
@@ -408,6 +643,18 @@
     const counterSection = counterSectionSelect.value;
     const ridgeHeight = readClamped(ridgeHeightInput, 0.5, 6, 2);
     const scheme = getScheme();
+    const roofType = getRoofType();
+
+    // Параметры мансардной ломаной крыши.
+    const mansardData = roofType === "mansard" ? {
+      lowerSlope: readClamped(lowerSlopeInput, 1, 30, 3.2),
+      upperSlope: readClamped(upperSlopeInput, 1, 30, 2.8),
+      postHeight: readClamped(mansardPostInput, 1, 4, 2.2),
+      roomWidth: readClamped(mansardWidthInput, 2, 12, 4)
+    } : null;
+
+    // Вальма: укороченные нарожники дают +15 % к объёму стропил.
+    const hipFactor = roofType === "hip" ? 1.15 : 1;
 
     const rafterArea = sectionArea(rafterSection);
     const obreshetkaArea = sectionArea(obreshetkaSection);
@@ -415,16 +662,58 @@
 
     // Количество стропил по длине крыши.
     const rafterCount = ceil(roofLength / (rafterStep / 1000)) + 1;
-    const rafterVolume = rafterCount * slopeLength * rafterArea;
 
-    // Обрешётка: ряды по длине ската, длина каждого — длина крыши.
-    const obreshetkaRows = ceil(slopeLength / (obreshetkaStep / 1000)) + 1;
+    // Суммарная длина скатов: для ломаной — нижний + верхний.
+    const slopeTotal = mansardData
+      ? mansardData.lowerSlope + mansardData.upperSlope
+      : slopeLength;
+
+    // Нижние и верхние стропильные ноги (шт. на оба ската) для мансарды.
+    const lowerLegsCount = mansardData ? 2 * rafterCount : 0;
+    const upperLegsCount = mansardData ? 2 * rafterCount : 0;
+
+    let rafterVolume;
+    let counterVolume;
+
+    if (mansardData) {
+      rafterVolume =
+        lowerLegsCount * mansardData.lowerSlope * rafterArea +
+        upperLegsCount * mansardData.upperSlope * rafterArea;
+      counterVolume =
+        lowerLegsCount * mansardData.lowerSlope * counterArea +
+        upperLegsCount * mansardData.upperSlope * counterArea;
+    } else {
+      rafterVolume = rafterCount * slopeLength * rafterArea;
+      counterVolume = rafterCount * slopeLength * counterArea;
+    }
+
+    rafterVolume *= hipFactor;
+
+    // Обрешётка: ряды по сумме длин скатов, длина каждого — длина крыши.
+    const obreshetkaRows = ceil(slopeTotal / (obreshetkaStep / 1000)) + 1;
     const obreshetkaVolume = obreshetkaRows * roofLength * obreshetkaArea;
 
-    // Контробрешётка: по каждому стропилу.
-    const counterVolume = rafterCount * slopeLength * counterArea;
+    const schemeSlope = mansardData ? mansardData.lowerSlope : slopeLength;
+    const schemeData = collectScheme(scheme, rafterCount, roofLength, schemeSlope, ridgeHeight);
 
-    const schemeData = collectScheme(scheme, rafterCount, roofLength, slopeLength, ridgeHeight);
+    // П-образная рама мансарды: стойки, потолочный ригель, два продольных прогона.
+    const mansardFrame = mansardData ? (function () {
+      const postArea = sectionArea("100x100");
+      const beamArea = sectionArea("50x150");
+      const postsCount = 2 * rafterCount; // по две стойки на каждую раму стропил.
+      const beamVolume = rafterCount * mansardData.roomWidth * beamArea;
+      const postsVolume = postsCount * mansardData.postHeight * postArea;
+      const purlinsVolume = 2 * roofLength * beamArea; // два продольных прогона.
+      const gussetsCount = 4 * rafterCount; // 2 узла излома × 2 стороны × рамы.
+      return {
+        postsCount,
+        postsVolume,
+        beamVolume,
+        purlinsVolume,
+        gussetsCount,
+        volume: postsVolume + beamVolume + purlinsVolume
+      };
+    })() : null;
 
     const totalVolume = rafterVolume + obreshetkaVolume + counterVolume + schemeData.volume;
     const totalWithReserve = totalVolume * (1 + RESERVE / 100);
@@ -443,23 +732,70 @@
 
     const weight = totalVolume * WOOD_DENSITY;
 
+    const rafterNote = mansardData
+      ? lowerLegsCount + " нижних × " + oneFormat.format(mansardData.lowerSlope) + " м + " +
+        upperLegsCount + " верхних × " + oneFormat.format(mansardData.upperSlope) + " м, сечение " + rafterSection + " мм" +
+        (roofType === "hip" ? ", +15 % нарожники" : "")
+      : rafterCount + " шт. × " + oneFormat.format(slopeLength) + " м, сечение " + rafterSection + " мм" +
+        (roofType === "hip" ? ", +15 % на укороченные нарожники, 4 накосных стропила" : "");
+
     const rows = [
       {
         name: "Стропила",
-        note: rafterCount + " шт. × " + oneFormat.format(slopeLength) + " м, сечение " + rafterSection + " мм",
+        note: rafterNote,
         value: decimalFormat.format(rafterVolume) + " м³"
       },
       {
         name: "Обрешётка",
-        note: obreshetkaRows + " рядов × " + oneFormat.format(roofLength) + " м, сечение " + obreshetkaSection + " мм",
+        note: obreshetkaRows + " рядов × " + oneFormat.format(roofLength) + " м (сумма скатов " +
+          oneFormat.format(slopeTotal) + " м), сечение " + obreshetkaSection + " мм",
         value: decimalFormat.format(obreshetkaVolume) + " м³"
       },
       {
         name: "Контробрешётка",
-        note: rafterCount + " шт. × " + oneFormat.format(slopeLength) + " м, сечение " + counterSection + " мм",
+        note: (mansardData
+          ? lowerLegsCount + " нижних × " + oneFormat.format(mansardData.lowerSlope) + " м + " +
+            upperLegsCount + " верхних × " + oneFormat.format(mansardData.upperSlope) + " м"
+          : rafterCount + " шт. × " + oneFormat.format(slopeLength) + " м") +
+          ", сечение " + counterSection + " мм",
         value: decimalFormat.format(counterVolume) + " м³"
       }
     ];
+
+    if (mansardFrame) {
+      rows.push(
+        {
+          name: "Стойки П-образной рамы",
+          note: "Брус 100×100 мм, " + mansardFrame.postsCount + " шт. × " +
+            oneFormat.format(mansardData.postHeight) + " м",
+          value: decimalFormat.format(mansardFrame.postsVolume) + " м³"
+        },
+        {
+          name: "Потолочный ригель",
+          note: "Доска 50×150 мм, " + rafterCount + " шт. × " + oneFormat.format(mansardData.roomWidth) + " м",
+          value: decimalFormat.format(mansardFrame.beamVolume) + " м³"
+        },
+        {
+          name: "Продольные прогоны",
+          note: "Доска 50×150 мм, 2 прогона × " + oneFormat.format(roofLength) + " м",
+          value: decimalFormat.format(mansardFrame.purlinsVolume) + " м³"
+        },
+        {
+          name: "Накладки на узлы излома",
+          note: "Фанера ФСФ 12 мм или перфорированные пластины: " + mansardFrame.gussetsCount +
+            " шт. (2 узла × 2 стороны на каждую раму)",
+          value: intFormat.format(mansardFrame.gussetsCount) + " шт."
+        }
+      );
+    }
+
+    if (roofType === "hip") {
+      rows.push({
+        name: "Накосные стропила",
+        note: "Диагональные стропила вальмовой крыши, сечение " + rafterSection + " мм",
+        value: "4 шт."
+      });
+    }
 
     schemeData.items.forEach((item) => {
       rows.push({
@@ -523,15 +859,33 @@
       ? intFormat.format(schemeData.plywoodSheets) + " листов фанеры / " + intFormat.format(schemeData.gussetsCount) + " МЗП"
       : "не требуется";
 
+    if (mansardFrame) {
+      lowerLegsOutput.textContent = intFormat.format(lowerLegsCount) + " шт.";
+      upperLegsOutput.textContent = intFormat.format(upperLegsCount) + " шт.";
+      mansardFrameOutput.textContent = mansardFrame.postsCount + " стоек, " + rafterCount +
+        " ригелей, 2 прогона";
+      bendGussetsOutput.textContent = intFormat.format(mansardFrame.gussetsCount) + " шт.";
+    }
+
+    const roofTypeText = roofType === "mansard"
+      ? "Мансардная ломаная крыша: " + lowerLegsCount + " нижних и " + upperLegsCount +
+        " верхних стропильных ног, П-образная рама мансарды (" + decimalFormat.format(mansardFrame.volume) +
+        " м³) и " + mansardFrame.gussetsCount + " накладок на узлы излома"
+      : roofType === "hip"
+        ? "Вальмовая крыша: 4 накосных стропила, объём стропил увеличен на 15 % на укороченные нарожники"
+        : roofType === "shed"
+          ? "Односкатная крыша"
+          : "Двускатная классическая крыша";
+
     const schemeText = scheme === "canadian"
       ? "Канадская схема: коньковый прогон 50×200, подконьковые стойки 100×100, затяжки 50×150"
       : "Финская схема: " + rafterCount + " ферм на фанерных накладках (" +
         schemeData.plywoodSheets + " листов ФСФ 12 мм) или МЗП (" + schemeData.gussetsCount +
         " пластин), нижний пояс ферм 50×150";
 
-    const recommendation = "Стропил: " + rafterCount + " шт. с шагом " + intFormat.format(rafterStep) +
-      " мм. " + schemeText + " — дополнительно " + decimalFormat.format(schemeData.volume) +
-      " м³ пиломатериала. Общий объём пиломатериала с запасом 10 % — " +
+    const recommendation = roofTypeText + ". Стропил: " + rafterCount + " шт. с шагом " +
+      intFormat.format(rafterStep) + " мм. " + schemeText + " — дополнительно " +
+      decimalFormat.format(schemeData.volume) + " м³ пиломатериала. Общий объём пиломатериала с запасом 10 % — " +
       decimalFormat.format(totalWithReserve) + " м³, вес около " + intFormat.format(Math.round(weight)) +
       " кг. Проверьте сечение и шаг по нагрузке и пролёту.";
     recommendationOutput.textContent = recommendation;
@@ -546,6 +900,12 @@
       counterSection,
       ridgeHeight,
       scheme,
+      roofType,
+      mansardData,
+      mansardFrame,
+      slopeTotal,
+      lowerLegsCount,
+      upperLegsCount,
       schemeData,
       rafterCount,
       rafterVolume,
@@ -580,7 +940,21 @@
   function buildEstimateText(result) {
     const lines = [];
     lines.push("МастерРасчёт — расчёт стропильной системы");
-    lines.push("Длина ската: " + oneFormat.format(result.slopeLength) + " м");
+    lines.push("Тип крыши: " + (result.roofType === "mansard"
+      ? "мансардная ломаная (с П-образной рамой)"
+      : result.roofType === "shed"
+        ? "односкатная"
+        : result.roofType === "hip"
+          ? "вальмовая (четырёхскатная)"
+          : "двускатная классическая"));
+    if (result.mansardData) {
+      lines.push("Нижний (крутой) скат: " + oneFormat.format(result.mansardData.lowerSlope) + " м");
+      lines.push("Верхний (пологий) скат: " + oneFormat.format(result.mansardData.upperSlope) + " м");
+      lines.push("Высота боковой стойки мансарды: " + oneFormat.format(result.mansardData.postHeight) + " м");
+      lines.push("Ширина комнаты мансарды (ригель): " + oneFormat.format(result.mansardData.roomWidth) + " м");
+    } else {
+      lines.push("Длина ската: " + oneFormat.format(result.slopeLength) + " м");
+    }
     lines.push("Длина крыши по коньку: " + oneFormat.format(result.roofLength) + " м");
     lines.push("Шаг стропил: " + intFormat.format(result.rafterStep) + " мм, сечение " + result.rafterSection + " мм");
     lines.push("Шаг обрешётки: " + intFormat.format(result.obreshetkaStep) + " мм, сечение " + result.obreshetkaSection + " мм");
@@ -590,7 +964,19 @@
       : "финская (фермы на фанерных накладках / МЗП)"));
     lines.push("Высота подконьковой стойки / фермы: " + oneFormat.format(result.ridgeHeight) + " м");
     lines.push("");
-    lines.push("Стропильные ноги: " + result.rafterCount + " шт.");
+    if (result.mansardData) {
+      lines.push("Нижние стропильные ноги: " + result.lowerLegsCount + " шт.");
+      lines.push("Верхние стропильные ноги: " + result.upperLegsCount + " шт.");
+      lines.push("П-образная рама: " + result.mansardFrame.postsCount + " стоек, " +
+        result.rafterCount + " ригелей, 2 продольных прогона, " +
+        decimalFormat.format(result.mansardFrame.volume) + " м³");
+      lines.push("Накладки на узлы излома: " + result.mansardFrame.gussetsCount + " шт.");
+    } else {
+      lines.push("Стропильные ноги: " + result.rafterCount + " шт.");
+    }
+    if (result.roofType === "hip") {
+      lines.push("Накосные стропила: 4 шт., объём стропил с коэффициентом 1,15 (нарожники)");
+    }
     lines.push("Объём стропил: " + decimalFormat.format(result.rafterVolume) + " м³");
     lines.push("Объём обрешётки: " + decimalFormat.format(result.obreshetkaVolume) + " м³");
     lines.push("Объём контробрешётки: " + decimalFormat.format(result.counterVolume) + " м³");
@@ -667,6 +1053,7 @@
     document.addEventListener("change", (event) => {
       if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) {
         syncScheme();
+        syncRoofType();
         calculate();
       }
     });
@@ -746,6 +1133,7 @@
     copyButton.addEventListener("click", copyEstimate);
 
     syncScheme();
+    syncRoofType();
     calculate();
   }
 
