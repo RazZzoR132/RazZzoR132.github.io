@@ -1,5 +1,6 @@
 // Калькулятор визуального раскроя фанеры и плит.
-// Полочный (shelf) гильотинный алгоритм с учётом пропила и опиловки.
+// Раскрой свободными прямоугольниками (MaxRects) с эвристикой Best Short Side Fit,
+// с учётом пропила, опиловки и запрета поворота на текстурированном листе.
 (function () {
   "use strict";
 
@@ -136,41 +137,182 @@
     })).filter((row) => row.length > 0 && row.width > 0 && row.qty > 0);
   }
 
-  // Полочный раскрой: лист разбивается на горизонтальные полосы (полки).
-  // Такой раскрой гильотинный: сначала режем лист поперёк на полосы, затем полосу на детали.
+  // Раскрой свободными прямоугольниками (MaxRects) с эвристикой Best Short Side Fit.
+  // На каждом листе хранится список свободных прямоугольных областей. После установки
+  // детали занятая область вырезается из всех пересекающихся свободных зон с учётом
+  // пропила, а перекрывающиеся/вложенные остатки очищаются и объединяются.
   function packSheets(sheetWidth, sheetLength, trim, kerf, pieces) {
     const usableWidth = sheetWidth - 2 * trim;
     const usableLength = sheetLength - 2 * trim;
+    const EPS = 0.001;
     const sheets = [];
-    let current = null;
 
     function orientationsOf(piece) {
       const list = [{ width: piece.width, height: piece.height, rotated: false }];
-      if (piece.rotatable && piece.width !== piece.height) {
+      if (piece.rotatable && Math.abs(piece.width - piece.height) > EPS) {
         list.push({ width: piece.height, height: piece.width, rotated: true });
       }
-      return list.filter((o) => o.width <= usableWidth && o.height <= usableLength);
+      return list.filter((o) => o.width <= usableWidth + EPS && o.height <= usableLength + EPS);
     }
 
     function openSheet() {
-      current = { shelves: [], usedLength: 0, parts: [] };
-      sheets.push(current);
+      const sheet = {
+        freeRects: [{ x: 0, y: 0, width: usableWidth, height: usableLength }],
+        parts: []
+      };
+      sheets.push(sheet);
+      return sheet;
     }
 
-    function placeOnShelf(piece, orientation, shelf) {
-      const part = {
-        name: piece.name,
-        x: trim + shelf.usedWidth,
-        y: trim + shelf.y,
-        width: orientation.width,
-        height: orientation.height,
-        rotated: orientation.rotated,
-        labelLength: piece.labelLength,
-        labelWidth: piece.labelWidth
-      };
-      current.parts.push(part);
-      shelf.parts.push(part);
-      shelf.usedWidth += orientation.width + kerf;
+    // Убираем свободные прямоугольники, полностью содержащиеся в других.
+    function pruneFreeRects(rects) {
+      const result = [];
+      for (let i = 0; i < rects.length; i += 1) {
+        const a = rects[i];
+        if (a.width <= EPS || a.height <= EPS) {
+          continue;
+        }
+        let contained = false;
+        for (let j = 0; j < rects.length; j += 1) {
+          if (i === j) {
+            continue;
+          }
+          const b = rects[j];
+          if (b.width <= EPS || b.height <= EPS) {
+            continue;
+          }
+          const inside = a.x >= b.x - EPS && a.y >= b.y - EPS &&
+            a.x + a.width <= b.x + b.width + EPS &&
+            a.y + a.height <= b.y + b.height + EPS;
+          if (!inside) {
+            continue;
+          }
+          const same = Math.abs(a.x - b.x) <= EPS && Math.abs(a.y - b.y) <= EPS &&
+            Math.abs(a.width - b.width) <= EPS && Math.abs(a.height - b.height) <= EPS;
+          if (!same || j < i) {
+            contained = true;
+            break;
+          }
+        }
+        if (!contained) {
+          result.push(a);
+        }
+      }
+      return result;
+    }
+
+    // Объединяем соприкасающиеся свободные зоны с общей стороной.
+    function mergeFreeRects(rects) {
+      let merged = true;
+      while (merged) {
+        merged = false;
+        outer:
+        for (let i = 0; i < rects.length; i += 1) {
+          for (let j = i + 1; j < rects.length; j += 1) {
+            const a = rects[i];
+            const b = rects[j];
+
+            if (Math.abs(a.x - b.x) <= EPS && Math.abs(a.width - b.width) <= EPS &&
+                (Math.abs(a.y + a.height - b.y) <= EPS || Math.abs(b.y + b.height - a.y) <= EPS)) {
+              const y = Math.min(a.y, b.y);
+              const height = Math.max(a.y + a.height, b.y + b.height) - y;
+              rects[i] = { x: a.x, y: y, width: a.width, height: height };
+              rects.splice(j, 1);
+              merged = true;
+              break outer;
+            }
+
+            if (Math.abs(a.y - b.y) <= EPS && Math.abs(a.height - b.height) <= EPS &&
+                (Math.abs(a.x + a.width - b.x) <= EPS || Math.abs(b.x + b.width - a.x) <= EPS)) {
+              const x = Math.min(a.x, b.x);
+              const width = Math.max(a.x + a.width, b.x + b.width) - x;
+              rects[i] = { x: x, y: a.y, width: width, height: a.height };
+              rects.splice(j, 1);
+              merged = true;
+              break outer;
+            }
+          }
+        }
+      }
+      return rects;
+    }
+
+    // Best Short Side Fit: выбираем свободный прямоугольник с наименьшим остатком
+    // по короткой стороне, при равенстве — с наименьшим остатком по длинной.
+    function findBestPlacement(sheet, orientations) {
+      let best = null;
+      for (let i = 0; i < sheet.freeRects.length; i += 1) {
+        const fr = sheet.freeRects[i];
+        for (let k = 0; k < orientations.length; k += 1) {
+          const o = orientations[k];
+          if (o.width > fr.width + EPS || o.height > fr.height + EPS) {
+            continue;
+          }
+          const leftoverW = fr.width - o.width;
+          const leftoverH = fr.height - o.height;
+          const shortSide = Math.min(leftoverW, leftoverH);
+          const longSide = Math.max(leftoverW, leftoverH);
+          if (!best ||
+              shortSide < best.shortSide - EPS ||
+              (Math.abs(shortSide - best.shortSide) <= EPS && longSide < best.longSide - EPS)) {
+            best = {
+              freeRect: fr,
+              orientation: o,
+              shortSide: shortSide,
+              longSide: longSide
+            };
+          }
+        }
+      }
+      return best;
+    }
+
+    // Разрезаем свободные зоны вокруг поставленной детали на правый/нижний/левый/верхний
+    // остатки с запасом на пропил и очищаем перекрытия.
+    function splitFreeRects(sheet, placed) {
+      const px1 = placed.x;
+      const py1 = placed.y;
+      const px2 = placed.x + placed.width;
+      const py2 = placed.y + placed.height;
+      const next = [];
+
+      sheet.freeRects.forEach((fr) => {
+        const frx2 = fr.x + fr.width;
+        const fry2 = fr.y + fr.height;
+
+        // Свободная зона не пересекается с деталью — оставляем как есть.
+        if (px2 + EPS <= fr.x || px1 >= frx2 - EPS ||
+            py2 + EPS <= fr.y || py1 >= fry2 - EPS) {
+          next.push(fr);
+          return;
+        }
+
+        // Правый остаток.
+        const rightX = px2 + kerf;
+        if (rightX < frx2 - EPS) {
+          next.push({ x: rightX, y: fr.y, width: frx2 - rightX, height: fr.height });
+        }
+
+        // Нижний остаток.
+        const bottomY = py2 + kerf;
+        if (bottomY < fry2 - EPS) {
+          next.push({ x: fr.x, y: bottomY, width: fr.width, height: fry2 - bottomY });
+        }
+
+        // Левый остаток.
+        const leftWidth = px1 - kerf - fr.x;
+        if (leftWidth > EPS) {
+          next.push({ x: fr.x, y: fr.y, width: leftWidth, height: fr.height });
+        }
+
+        // Верхний остаток.
+        const topHeight = py1 - kerf - fr.y;
+        if (topHeight > EPS) {
+          next.push({ x: fr.x, y: fr.y, width: fr.width, height: topHeight });
+        }
+      });
+
+      sheet.freeRects = mergeFreeRects(pruneFreeRects(next));
     }
 
     pieces.forEach((piece) => {
@@ -181,53 +323,53 @@
         return;
       }
 
-      let placed = false;
+      // Ищем лучшее место среди уже открытых листов.
+      let targetSheet = null;
+      let placement = null;
 
-      while (!placed) {
-        if (!current) {
-          openSheet();
+      sheets.forEach((sheet) => {
+        const candidate = findBestPlacement(sheet, orientations);
+        if (!candidate) {
+          return;
         }
-
-        // 1. Ищем подходящую полосу на текущем листе.
-        for (let i = 0; i < current.shelves.length; i += 1) {
-          const shelf = current.shelves[i];
-          const fitting = orientations
-            .filter((o) => o.height <= shelf.height + 0.001 && shelf.usedWidth + o.width <= usableWidth + 0.001)
-            .sort((a, b) => a.width - b.width);
-
-          if (fitting.length > 0) {
-            placeOnShelf(piece, fitting[fitting.length - 1], shelf);
-            placed = true;
-            break;
-          }
+        if (!placement ||
+            candidate.shortSide < placement.shortSide - EPS ||
+            (Math.abs(candidate.shortSide - placement.shortSide) <= EPS &&
+              candidate.longSide < placement.longSide - EPS)) {
+          targetSheet = sheet;
+          placement = candidate;
         }
+      });
 
-        if (placed) {
-          break;
-        }
-
-        // 2. Открываем новую полосу: ориентация с минимальной высотой экономит длину листа.
-        const candidates = orientations.slice().sort((a, b) => a.height - b.height || a.width - b.width);
-        const candidate = candidates.filter((o) => current.usedLength + o.height <= usableLength + 0.001)[0];
-
-        if (candidate) {
-          const shelf = { y: current.usedLength, height: candidate.height, usedWidth: 0, parts: [] };
-          current.shelves.push(shelf);
-          current.usedLength += candidate.height + kerf;
-          placeOnShelf(piece, candidate, shelf);
-          placed = true;
-          break;
-        }
-
-        // 3. На этом листе место кончилось — открываем следующий.
-        if (current.parts.length === 0) {
+      // Ни на одном листе места нет — открываем новый.
+      if (!placement) {
+        const fresh = openSheet();
+        const candidate = findBestPlacement(fresh, orientations);
+        if (!candidate) {
+          sheets.pop();
           piece.fits = false;
-          placed = true;
-          break;
+          return;
         }
-
-        current = null;
+        targetSheet = fresh;
+        placement = candidate;
       }
+
+      const o = placement.orientation;
+      const fr = placement.freeRect;
+      const part = {
+        name: piece.name,
+        x: trim + fr.x,
+        y: trim + fr.y,
+        width: o.width,
+        height: o.height,
+        rotated: o.rotated,
+        labelLength: piece.labelLength,
+        labelWidth: piece.labelWidth
+      };
+
+      targetSheet.parts.push(part);
+      piece.fits = true;
+      splitFreeRects(targetSheet, { x: fr.x, y: fr.y, width: o.width, height: o.height });
     });
 
     return { sheets: sheets, usableWidth: usableWidth, usableLength: usableLength };
@@ -244,8 +386,8 @@
     const pieces = [];
     rows.forEach((row) => {
       // На текстурированном листе длина детали идёт вдоль волокон (по оси Y),
-      // поворот разрешён только по галочке. На однотонном — поворот всегда доступен.
-      const rotatable = textured ? row.rotatable : true;
+      // поворот на 90° запрещён. На однотонном — поворот всегда доступен.
+      const rotatable = !textured;
 
       for (let i = 0; i < row.qty; i += 1) {
         pieces.push({
@@ -259,8 +401,14 @@
       }
     });
 
-    // Крупные детали раскладываем первыми — полосы получаются убывающей высоты.
-    pieces.sort((a, b) => Math.max(b.width, b.height) - Math.max(a.width, a.height));
+    // Сортируем детали по убыванию площади: сначала крупные щиты, затем мелкие планки.
+    pieces.sort((a, b) => {
+      const areaDiff = b.width * b.height - a.width * a.height;
+      if (Math.abs(areaDiff) > 0.001) {
+        return areaDiff;
+      }
+      return Math.max(b.width, b.height) - Math.max(a.width, a.height);
+    });
 
     const packed = packSheets(sheet.width, sheet.length, trim, kerf, pieces);
     const sheets = packed.sheets;
@@ -271,14 +419,13 @@
     sheets.forEach((sheetPack) => {
       sheetPack.parts.forEach((part) => {
         partsArea += part.width * part.height;
-      });
-
-      sheetPack.shelves.forEach((shelf) => {
-        if (shelf.parts.length === 0) {
-          return;
+        // Рез нужен по левой и верхней границе детали, если она не примыкает к краю листа.
+        if (part.x > trim + 0.001) {
+          cutLength += part.height;
         }
-        cutLength += packed.usableWidth;
-        cutLength += Math.max(shelf.parts.length - 1, 0) * shelf.height;
+        if (part.y > trim + 0.001) {
+          cutLength += part.width;
+        }
       });
     });
 
@@ -288,6 +435,7 @@
       : 0;
 
     const notFitting = pieces.filter((piece) => piece.fits === false);
+    const partsCount = pieces.length - notFitting.length;
 
     return {
       sheet: sheet,
@@ -302,6 +450,7 @@
       kim: kim,
       notFitting: notFitting,
       piecesCount: pieces.length,
+      partsCount: partsCount,
       mode: mode,
       textured: textured
     };
@@ -714,7 +863,8 @@
     cutOutput.textContent = numberFormat2.format(map.cutLength / 1000) + " м";
     piecesOutput.textContent = intFormat.format(map.partsCount) + " шт.";
     kimNote.textContent = "от полной площади " + intFormat.format(map.sheet.width) +
-      "×" + intFormat.format(map.sheet.length) + " мм";
+      "×" + intFormat.format(map.sheet.length) + " мм · отходы " +
+      numberFormat2.format(Math.max(0, 100 - map.kim)) + " %";
 
     if (map.notFitting.length > 0) {
       const names = map.notFitting.slice(0, 4).map((piece) => piece.name + " " +
@@ -743,8 +893,12 @@
     if (!checkbox) {
       return;
     }
-    checkbox.disabled = getMode() === "plain";
-    checkbox.title = checkbox.disabled ? "На однотонном листе поворот включён всегда" : "";
+    const plain = getMode() === "plain";
+    checkbox.disabled = true;
+    checkbox.checked = plain;
+    checkbox.title = plain
+      ? "На однотонном листе поворот включён всегда"
+      : "На текстурированном листе поворот запрещён";
   }
 
   function syncMode(shouldRecalculate) {
