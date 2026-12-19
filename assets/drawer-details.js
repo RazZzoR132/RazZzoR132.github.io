@@ -58,6 +58,8 @@
   const clearanceHint = document.getElementById("clearance-hint");
   const heightGapInput = document.getElementById("height-gap");
   const bottomSelect = document.getElementById("bottom-type");
+  const shelvesCountInput = document.getElementById("shelves-count");
+  const frontGapInput = document.getElementById("front-gap");
 
   const guideLengthOutput = document.getElementById("guide-length");
   const guideNote = document.getElementById("guide-note");
@@ -84,6 +86,11 @@
   const schemeGapRightLabel = document.getElementById("scheme-gap-right-label");
   const schemeWidthLabel = document.getElementById("scheme-width-label");
   const schemeDepthLabel = document.getElementById("scheme-depth-label");
+
+  const bodyFrontSvg = document.getElementById("body-front-svg");
+  const bodyFrontMeta = document.getElementById("body-front-meta");
+  const bodySideSvg = document.getElementById("body-side-svg");
+  const bodySideMeta = document.getElementById("body-side-meta");
 
   const copyButton = document.getElementById("copy-cutting");
   const toast = document.getElementById("toast");
@@ -158,6 +165,8 @@
     const clearance = clamp(readClamped(clearanceInput, 0, 30, guide.clearance), 0, 30);
     const heightGap = readClamped(heightGapInput, 0, 200, 30);
     const bottomInGroove = bottomSelect.value === "groove";
+    const shelvesCount = Math.floor(readClamped(shelvesCountInput, 0, 10, 1));
+    const frontGap = clamp(readClamped(frontGapInput, 0, 6, 2.5), 0, 6);
 
     const warnings = [];
 
@@ -196,6 +205,11 @@
 
     if (drawerHeight <= 0) {
       warnings.push("Высота проёма слишком мала для выбранного количества ящиков и зазора.");
+    }
+
+    const frontsTotal = drawersCount * Math.max(drawerHeight, 0) + (drawersCount + 1) * frontGap;
+    if (drawerHeight > 0 && frontsTotal > openingHeight) {
+      warnings.push("Сумма высот фасадов и зазоров больше высоты проёма — уменьшите зазор фасадов или количество ящиков.");
     }
 
     const safe = drawerWidth > 0 && innerWidth > 0 && drawerHeight > 0 && bottomWidth > 0 && bottomLength > 0;
@@ -244,7 +258,24 @@
       bottomInGroove
     });
 
+    renderBody2D({
+      safe,
+      openingWidth,
+      openingHeight,
+      bodyDepth,
+      drawersCount,
+      drawerHeight,
+      guideLength,
+      thickness,
+      clearance,
+      frontGap,
+      shelvesCount,
+      frontGapTotal: frontsTotal
+    });
+
     return {
+      shelvesCount,
+      frontGap,
       openingWidth,
       openingHeight,
       bodyDepth,
@@ -367,6 +398,193 @@
     schemeBottomLabel.style.display = drawerH > 54 ? "" : "none";
   }
 
+  // ---------- 2D-визуализация корпуса ----------
+
+  // Размерная линия по горизонтали с засечками и подписью.
+  function dimH(x1, x2, y, label, fontSize) {
+    const tick = 4;
+    return '<line class="scheme-dim" x1="' + x1 + '" y1="' + (y - tick) + '" x2="' + x1 + '" y2="' + (y + tick) + '"></line>' +
+      '<line class="scheme-dim" x1="' + x2 + '" y1="' + (y - tick) + '" x2="' + x2 + '" y2="' + (y + tick) + '"></line>' +
+      '<line class="scheme-dim" x1="' + x1 + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '"></line>' +
+      '<text class="scheme-text scheme-text--muted" x="' + ((x1 + x2) / 2) + '" y="' + (y - 5) +
+      '" text-anchor="middle" font-size="' + fontSize + '">' + label + "</text>";
+  }
+
+  // Размерная линия по вертикали с засечками и подписью справа.
+  function dimV(x, y1, y2, label, fontSize) {
+    const tick = 4;
+    return '<line class="scheme-dim" x1="' + (x - tick) + '" y1="' + y1 + '" x2="' + (x + tick) + '" y2="' + y1 + '"></line>' +
+      '<line class="scheme-dim" x1="' + (x - tick) + '" y1="' + y2 + '" x2="' + (x + tick) + '" y2="' + y2 + '"></line>' +
+      '<line class="scheme-dim" x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + y2 + '"></line>' +
+      '<text class="scheme-text scheme-text--muted" x="' + (x + 6) + '" y="' + ((y1 + y2) / 2 + 4) +
+      '" text-anchor="start" font-size="' + fontSize + '">' + label + "</text>";
+  }
+
+  // Крестик точки привязки фурнитуры (саморез, конфирмат, шкант).
+  function screwMark(cx, cy, size) {
+    return '<line class="scheme-screw" x1="' + (cx - size) + '" y1="' + cy + '" x2="' + (cx + size) + '" y2="' + cy + '"></line>' +
+      '<line class="scheme-screw" x1="' + cx + '" y1="' + (cy - size) + '" x2="' + cx + '" y2="' + (cy + size) + '"></line>';
+  }
+
+  // Heights of the fronts measured from the inner bottom of the case (mm).
+  function frontLayout(data) {
+    const fh = data.drawerHeight;
+    const fg = data.frontGap;
+    const fronts = [];
+    for (let i = 0; i < data.drawersCount; i += 1) {
+      const bottom = fg + i * (fh + fg);
+      fronts.push({ bottom: bottom, top: bottom + fh });
+    }
+    return { fronts: fronts, total: data.drawersCount * fh + (data.drawersCount + 1) * fg };
+  }
+
+  // Shelf center heights (mm from the inner bottom) in the space above the fronts.
+  function shelfLayout(data, frontsTotal) {
+    const t = data.thickness;
+    const remaining = data.openingHeight - frontsTotal;
+    const shelves = [];
+    if (data.shelvesCount > 0 && remaining > data.shelvesCount * t) {
+      for (let k = 1; k <= data.shelvesCount; k += 1) {
+        shelves.push(frontsTotal + (remaining * k) / (data.shelvesCount + 1));
+      }
+    }
+    return shelves;
+  }
+
+  function renderBody2D(data) {
+    if (!bodyFrontSvg || !bodySideSvg) {
+      return;
+    }
+
+    if (!data.safe) {
+      bodyFrontSvg.innerHTML = '<p class="map-empty">Проверьте размеры проёма — визуализация недоступна.</p>';
+      bodySideSvg.innerHTML = "";
+      bodyFrontMeta.textContent = "";
+      bodySideMeta.textContent = "";
+      return;
+    }
+
+    const t = data.thickness;
+    const W = data.openingWidth;
+    const H = data.openingHeight;
+    const Wout = W + 2 * t;
+    const Hout = H + 2 * t;
+    const fs = 13;
+
+    const layout = frontLayout(data);
+    const shelves = shelfLayout(data, layout.total);
+
+    // ----- Вид спереди -----
+    const areaW = 560;
+    const areaH = 340;
+    const s = Math.min(areaW / Wout, areaH / Hout);
+    const ox = 64 + (areaW - Wout * s) / 2;
+    const oy = 30 + (areaH - Hout * s) / 2;
+    const innerX = ox + t * s;
+    const innerW = W * s;
+    const innerBottom = oy + Hout * s - t * s;
+
+    let frontSvg = '<svg viewBox="0 0 720 440" role="img" aria-label="Корпус спереди: фасады, полки, габариты">' +
+      '<rect class="scheme-box" x="' + ox + '" y="' + oy + '" width="' + (Wout * s) + '" height="' + (Hout * s) + '"></rect>' +
+      '<rect x="' + innerX + '" y="' + (oy + t * s) + '" width="' + innerW + '" height="' + (H * s) + '" fill="#f7f9fb" stroke="none"></rect>';
+
+    shelves.forEach((centerMm) => {
+      const y = innerBottom - centerMm * s - (t * s) / 2;
+      frontSvg += '<rect class="scheme-wall" x="' + innerX + '" y="' + y + '" width="' + innerW + '" height="' + (t * s) + '"></rect>';
+    });
+
+    const fgPx = data.frontGap * s;
+    layout.fronts.forEach((front) => {
+      const y = innerBottom - front.top * s;
+      const h = (front.top - front.bottom) * s;
+      const x = innerX + fgPx;
+      const w = innerW - 2 * fgPx;
+      frontSvg += '<rect class="scheme-front" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"></rect>';
+      // Точки крепления фасада к коробке ящика — саморезы.
+      frontSvg += screwMark(x + w * 0.25, y + h / 2, 3.5) + screwMark(x + w * 0.75, y + h / 2, 3.5);
+    });
+
+    // Габаритные размеры.
+    frontSvg += dimH(ox, ox + Wout * s, oy + Hout * s + 28, intFormat.format(Wout) + " мм", fs);
+    frontSvg += dimV(ox - 26, oy, oy + Hout * s, intFormat.format(Hout) + " мм", fs);
+
+    // Высота фасада и зазор между фасадами — справа.
+    const firstFront = layout.fronts[0];
+    frontSvg += dimV(ox + Wout * s + 20, innerBottom - firstFront.top * s, innerBottom - firstFront.bottom * s,
+      mmFormat.format(firstFront.top - firstFront.bottom) + " мм", fs);
+    if (layout.fronts.length > 1) {
+      const gapTop = innerBottom - layout.fronts[1].top * s;
+      const gapBottom = innerBottom - firstFront.bottom * s;
+      frontSvg += dimV(ox + Wout * s + 48, gapTop, gapBottom, mmFormat.format(data.frontGap) + " мм", fs);
+    }
+
+    frontSvg += "</svg>";
+    bodyFrontSvg.innerHTML = frontSvg;
+    bodyFrontMeta.textContent =
+      "Габарит корпуса " + intFormat.format(Wout) + " × " + intFormat.format(Hout) +
+      " мм · фасадов " + intFormat.format(data.drawersCount) + " шт. × " +
+      mmFormat.format(data.drawerHeight) + " мм, зазор " + mmFormat.format(data.frontGap) +
+      " мм · полок " + intFormat.format(data.shelvesCount) + " шт. · крестики — саморезы фасадов";
+
+    // ----- Вид сбоку / разрез -----
+    const D = data.bodyDepth;
+    const s2 = Math.min(580 / D, 330 / Hout);
+    const ox2 = 76;
+    const oy2 = 40;
+    const innerBottom2 = oy2 + Hout * s2 - t * s2;
+
+    let sideSvg = '<svg viewBox="0 0 720 440" role="img" aria-label="Разрез корпуса: ящик, направляющие, задняя стенка">' +
+      // Боковина, верх и низ.
+      '<rect class="scheme-wall" x="' + ox2 + '" y="' + oy2 + '" width="' + (t * s2) + '" height="' + (Hout * s2) + '"></rect>' +
+      '<rect class="scheme-wall" x="' + ox2 + '" y="' + oy2 + '" width="' + (D * s2) + '" height="' + (t * s2) + '"></rect>' +
+      '<rect class="scheme-wall" x="' + ox2 + '" y="' + (oy2 + Hout * s2 - t * s2) + '" width="' + (D * s2) + '" height="' + (t * s2) + '"></rect>';
+
+    // Задняя стенка ХДФ 4 мм.
+    const backW = Math.max(3, 4 * s2);
+    sideSvg += '<rect class="scheme-bottom" x="' + (ox2 + D * s2 - backW) + '" y="' + (oy2 + t * s2) +
+      '" width="' + backW + '" height="' + ((Hout - 2 * t) * s2) + '"></rect>';
+
+    // Полки и точки их крепления на боковине.
+    shelves.forEach((centerMm) => {
+      const y = innerBottom2 - centerMm * s2 - (t * s2) / 2;
+      sideSvg += '<rect class="scheme-wall" x="' + (ox2 + t * s2) + '" y="' + y +
+        '" width="' + Math.max(6, (D - t - 4) * s2) + '" height="' + (t * s2) + '"></rect>';
+      sideSvg += screwMark(ox2 + t * s2 + 6, y + (t * s2) / 2, 3.5);
+    });
+
+    // Ящик нижнего уровня на направляющих.
+    const drawerX = ox2 + t * s2;
+    const drawerW = data.guideLength * s2;
+    const drawerY = innerBottom2 - data.drawerHeight * s2;
+    sideSvg += '<rect class="scheme-box" x="' + drawerX + '" y="' + drawerY +
+      '" width="' + drawerW + '" height="' + (data.drawerHeight * s2) + '"></rect>';
+
+    // Направляющие: зазор 12,7 мм на сторону (шариковые) показан полосой.
+    const slideY = drawerY + (data.drawerHeight * s2) / 2;
+    sideSvg += '<rect class="scheme-gap" x="' + drawerX + '" y="' + (slideY - 3) +
+      '" width="' + drawerW + '" height="6"></rect>';
+    // Точки привязки направляющих: передняя и задняя.
+    sideSvg += screwMark(drawerX + 12, slideY, 3.5) + screwMark(drawerX + drawerW - 12, slideY, 3.5);
+
+    sideSvg += '<text class="scheme-text scheme-text--muted" x="' + (drawerX + drawerW / 2) + '" y="' + (drawerY - 8) +
+      '" text-anchor="middle" font-size="' + fs + '">ящик на направляющих ' + intFormat.format(data.guideLength) + " мм</text>";
+    sideSvg += '<text class="scheme-text scheme-text--muted" x="' + (drawerX + drawerW / 2) + '" y="' + (slideY + 20) +
+      '" text-anchor="middle" font-size="' + fs + '">зазор ' + mmFormat.format(data.clearance) + " мм на сторону</text>";
+    sideSvg += '<text class="scheme-text scheme-text--muted" x="' + (ox2 + D * s2 - backW - 8) + '" y="' + (oy2 + t * s2 + 16) +
+      '" text-anchor="end" font-size="' + fs + '">ХДФ 4 мм, паз 4×10 (16 мм от края)</text>';
+
+    // Габаритные размеры разреза.
+    sideSvg += dimH(ox2, ox2 + D * s2, oy2 + Hout * s2 + 28, intFormat.format(D) + " мм", fs);
+    sideSvg += dimV(ox2 - 26, oy2, oy2 + Hout * s2, intFormat.format(Hout) + " мм", fs);
+    sideSvg += dimV(ox2 + D * s2 + 20, drawerY, innerBottom2, mmFormat.format(data.drawerHeight) + " мм", fs);
+
+    sideSvg += "</svg>";
+    bodySideSvg.innerHTML = sideSvg;
+    bodySideMeta.textContent =
+      "Глубина корпуса " + intFormat.format(D) + " мм · ящик " + intFormat.format(data.guideLength) +
+      " мм на направляющих (зазор " + mmFormat.format(data.clearance) + " мм на сторону) · крестики — точки привязки фурнитуры";
+  }
+
   function buildCuttingText(result) {
     const lines = [];
     lines.push("МастерРасчёт — карта раскроя ящика");
@@ -379,6 +597,8 @@
     lines.push("Толщина стенок: " + mmFormat.format(result.thickness) + " мм");
     lines.push("Дно: " + (result.bottomInGroove ? "в паз, ДВП/ХДФ 4 мм" : "накладное, ДВП/ХДФ 4 мм"));
     lines.push("Зазор по высоте: " + mmFormat.format(result.heightGap) + " мм суммарно");
+    lines.push("Фасады: " + intFormat.format(result.drawersCount) + " шт., зазор " +
+      mmFormat.format(result.frontGap) + " мм; полок: " + intFormat.format(result.shelvesCount) + " шт.");
     lines.push("");
     lines.push("Габариты ящика: " + mmFormat.format(result.drawerWidth) + " × " +
       mmFormat.format(result.drawerHeight) + " × " + mmFormat.format(result.guideLength) + " мм");

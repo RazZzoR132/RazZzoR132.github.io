@@ -10,6 +10,25 @@
     "1525x1525": { width: 1525, length: 1525 }
   };
 
+  // Варианты крепежа корпуса для карты технологической присадки.
+  const FASTENERS = {
+    "confirmat-dowel": {
+      name: "Конфирмат 7×50 + деревянный шкант 8×30 мм",
+      hint: "Классическая усиленная стяжка: в торец горизонта — сквозное Ø5×40 под конфирмат " +
+        "и глухое Ø8×16 под шкант; в пласть стоевой — Ø7 с зенковкой и глухое Ø8×14."
+    },
+    "minifix-dowel": {
+      name: "Эксцентриковая стяжка (Минификс Ø15) + шкант 8×30 мм",
+      hint: "Скрытый крепёж без сквозных отверстий на видимых боковинах: отверстие Ø15 под " +
+        "эксцентрик и глухое отверстие под шкант 8×30 мм."
+    },
+    "confirmat-only": {
+      name: "Только конфирмат 7×50 мм",
+      hint: "Стяжка без шкантов: только сквозное Ø5×40 в торце горизонта и Ø7 с зенковкой " +
+        "в пласти стоевой. Шканты не сверлятся."
+    }
+  };
+
   const numberFormat2 = new Intl.NumberFormat("ru-RU", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
@@ -40,6 +59,18 @@
 
   const mapOutput = document.getElementById("map-output");
   const printButton = document.getElementById("print-map");
+
+  const boringOutput = document.getElementById("boring-output");
+  const boringThickness = document.getElementById("boring-thickness");
+  const fastenerRadios = document.querySelectorAll('input[name="fastener"]');
+  const fastenerOptions = document.querySelectorAll("[data-fastener-option]");
+  const fastenerHint = document.getElementById("fastener-hint");
+
+  const boringShelves = document.getElementById("boring-shelves");
+  const boringDrawers = document.getElementById("boring-drawers");
+  const boringFacades = document.getElementById("boring-facades");
+  const boringFacadeType = document.getElementById("boring-facade-type");
+  const assemblyGuide = document.getElementById("assembly-guide");
 
   let lastMap = null;
 
@@ -389,6 +420,291 @@
     }).join("");
   }
 
+  // ---------- Карта технологической присадки ----------
+
+  // Размерная линия по горизонтали: засечки, линия и подпись по центру.
+  function dimH(x1, x2, y, label, fontSize) {
+    const tick = 4;
+    return '<line class="scheme-dim" x1="' + x1 + '" y1="' + (y - tick) + '" x2="' + x1 + '" y2="' + (y + tick) + '"></line>' +
+      '<line class="scheme-dim" x1="' + x2 + '" y1="' + (y - tick) + '" x2="' + x2 + '" y2="' + (y + tick) + '"></line>' +
+      '<line class="scheme-dim" x1="' + x1 + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '"></line>' +
+      '<text class="scheme-text scheme-text--muted" x="' + ((x1 + x2) / 2) + '" y="' + (y - 5) +
+      '" text-anchor="middle" font-size="' + fontSize + '">' + label + "</text>";
+  }
+
+  // Размерная линия по вертикали: засечки, линия и подпись справа от линии.
+  function dimV(x, y1, y2, label, fontSize) {
+    const tick = 4;
+    return '<line class="scheme-dim" x1="' + (x - tick) + '" y1="' + y1 + '" x2="' + (x + tick) + '" y2="' + y1 + '"></line>' +
+      '<line class="scheme-dim" x1="' + (x - tick) + '" y1="' + y2 + '" x2="' + (x + tick) + '" y2="' + y2 + '"></line>' +
+      '<line class="scheme-dim" x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + y2 + '"></line>' +
+      '<text class="scheme-text scheme-text--muted" x="' + (x + 6) + '" y="' + ((y1 + y2) / 2 + 4) +
+      '" text-anchor="start" font-size="' + fontSize + '">' + label + "</text>";
+  }
+
+  // Крестик самореза/евровинта.
+  function screwMark(cx, cy, size) {
+    return '<line class="scheme-screw" x1="' + (cx - size) + '" y1="' + cy + '" x2="' + (cx + size) + '" y2="' + cy + '"></line>' +
+      '<line class="scheme-screw" x1="' + cx + '" y1="' + (cy - size) + '" x2="' + cx + '" y2="' + (cy + size) + '"></line>';
+  }
+
+  function boringCard(title, sub, svg, meta) {
+    return '<article class="boring-card">' +
+      '<h3 class="boring-card__title">' + title + "<span>" + sub + "</span></h3>" +
+      svg +
+      '<p class="boring-card__meta">' + meta + "</p>" +
+      "</article>";
+  }
+
+  function getFastener() {
+    const checked = document.querySelector('input[name="fastener"]:checked');
+    return FASTENERS[checked && checked.value] ? checked.value : "confirmat-dowel";
+  }
+
+  // Торец горизонта/полки: конфират + шкант по системе 32, отступ 37 мм от краёв.
+  function boringCardShelfEnd(key, thickness) {
+    const fs = 13;
+    const x0 = 60;
+    const x1 = 460;
+    const y0 = 90;
+    const cy = y0 + thickness / 2;
+    const hasDowel = key !== "confirmat-only";
+    const isMinifix = key === "minifix-dowel";
+
+    // Пары отверстий: 37 мм от переднего и заднего края, внутри пары — 32 мм.
+    const mainR = isMinifix ? 7.5 : 2.5; // радиус Ø15 / Ø5
+    const pairs = [
+      { main: x0 + 37, dowel: x0 + 37 + 32 },
+      { main: x1 - 37, dowel: x1 - 37 - 32 }
+    ];
+
+    let holes = "";
+    pairs.forEach((pair) => {
+      holes += '<circle class="scheme-hole" cx="' + pair.main + '" cy="' + cy + '" r="' + mainR + '"></circle>';
+      if (hasDowel) {
+        holes += '<circle class="scheme-hole scheme-hole--blind" cx="' + pair.dowel + '" cy="' + cy + '" r="4"></circle>';
+      }
+    });
+
+    const mainLabel = isMinifix ? "Ø15 — отверстие под эксцентрик" : "Ø5×40 — сквозное под конфирмат";
+    const dowelLabel = isMinifix ? "Ø8×30 — глухое под шкант" : "Ø8×16 — глухое под шкант";
+
+    let dims = dimH(x0, pairs[0].main, 70, "37", fs) + dimH(pairs[0].main, pairs[0].dowel, 70, "32", fs) +
+      dimH(pairs[1].dowel, pairs[1].main, 70, "32", fs) + dimH(pairs[1].main, x1, 70, "37", fs);
+
+    let labels =
+      '<line class="scheme-axis" x1="' + pairs[0].main + '" y1="46" x2="' + pairs[0].main + '" y2="' + (cy - mainR - 2) + '"></line>' +
+      '<text class="scheme-text scheme-text--muted" x="' + pairs[0].main + '" y="40" text-anchor="middle" font-size="' + fs + '">' + mainLabel + "</text>" +
+      '<line class="scheme-axis" x1="' + pairs[1].main + '" y1="46" x2="' + pairs[1].main + '" y2="' + (cy - mainR - 2) + '"></line>' +
+      '<text class="scheme-text scheme-text--muted" x="' + pairs[1].main + '" y="40" text-anchor="middle" font-size="' + fs + '">' + mainLabel + "</text>";
+
+    if (hasDowel) {
+      labels +=
+        '<line class="scheme-axis" x1="' + pairs[0].dowel + '" y1="' + (cy + 6) + '" x2="' + pairs[0].dowel + '" y2="186"></line>' +
+        '<text class="scheme-text scheme-text--muted" x="' + pairs[0].dowel + '" y="202" text-anchor="middle" font-size="' + fs + '">' + dowelLabel + "</text>" +
+        '<line class="scheme-axis" x1="' + pairs[1].dowel + '" y1="' + (cy + 6) + '" x2="' + pairs[1].dowel + '" y2="186"></line>' +
+        '<text class="scheme-text scheme-text--muted" x="' + pairs[1].dowel + '" y="202" text-anchor="middle" font-size="' + fs + '">' + dowelLabel + "</text>";
+    }
+
+    const svg = '<svg viewBox="0 0 520 214" role="img" aria-label="Схема сверловки торца горизонта/полки">' +
+      '<rect class="scheme-box" x="' + x0 + '" y="' + y0 + '" width="400" height="' + thickness + '"></rect>' +
+      holes + dims + labels +
+      '<text class="scheme-text scheme-text--muted" x="20" y="' + (y0 + thickness / 2 + 4) + '" text-anchor="middle" font-size="' + fs + '" transform="rotate(-90 20 ' + (y0 + thickness / 2) + ')">торец</text>' +
+      "</svg>";
+
+    return boringCard("Торец горизонта / полки", "вид на торец, система 32 мм", svg,
+      FASTENERS[key].name + " · ЛДСП " + thickness + " мм");
+  }
+
+  // Пласть стоевой: Ø7 с зенковкой (отступ 8/9 мм от торца) + глухое Ø8×14 под шкант.
+  function boringCardUprightFace(key, thickness) {
+    const fs = 12;
+    const x0 = 100;
+    const w = 140;
+    const y0 = 40;
+    const h = 560;
+    const cx = x0 + w / 2;
+    const endOff = thickness / 2; // 8 мм для плиты 16, 9 мм для плиты 18
+    const hasDowel = key !== "confirmat-only";
+    const isMinifix = key === "minifix-dowel";
+
+    const yTop = y0 + endOff;
+    const yBottom = y0 + h - endOff;
+    const yDowelTop = yTop + 32;
+    const yDowelBottom = yBottom - 32;
+
+    let holes = "";
+    [yTop, yBottom].forEach((y) => {
+      if (isMinifix) {
+        holes += '<circle class="scheme-hole" cx="' + cx + '" cy="' + y + '" r="7.5"></circle>';
+      } else {
+        // Зенковка под шляпку конфирмата: внешний контур + сквозное отверстие.
+        holes += '<circle class="scheme-hole" cx="' + cx + '" cy="' + y + '" r="6.5"></circle>' +
+          '<circle class="scheme-hinge-dot" cx="' + cx + '" cy="' + y + '" r="3"></circle>';
+      }
+    });
+
+    if (hasDowel) {
+      [yDowelTop, yDowelBottom].forEach((y) => {
+        holes += '<circle class="scheme-hole scheme-hole--blind" cx="' + cx + '" cy="' + y + '" r="4"></circle>';
+      });
+    }
+
+    let dims = dimV(262, y0, yTop, endOff + " мм от торца", fs) +
+      dimV(262, yTop, yDowelTop, "32", fs);
+
+    let labels =
+      '<text class="scheme-text scheme-text--muted" x="' + (x0 - 8) + '" y="' + (yTop - 6) + '" text-anchor="end" font-size="' + fs + '">' +
+      (isMinifix ? "Ø15 — под эксцентрик" : "Ø7 с зенковкой") + "</text>" +
+      '<text class="scheme-text scheme-text--muted" x="' + (x0 - 8) + '" y="' + (yBottom + 14) + '" text-anchor="end" font-size="' + fs + '">' +
+      (isMinifix ? "Ø15 — под эксцентрик" : "Ø7 с зенковкой") + "</text>";
+
+    if (hasDowel) {
+      labels +=
+        '<text class="scheme-text scheme-text--muted" x="' + (x0 - 8) + '" y="' + (yDowelTop + 4) + '" text-anchor="end" font-size="' + fs + '">Ø8×14 — шкант</text>' +
+        '<text class="scheme-text scheme-text--muted" x="' + (x0 - 8) + '" y="' + (yDowelBottom + 4) + '" text-anchor="end" font-size="' + fs + '">Ø8×14 — шкант</text>';
+    }
+
+    if (isMinifix) {
+      labels += '<text class="scheme-text scheme-text--muted" x="' + cx + '" y="' + (y0 + h + 24) + '" text-anchor="middle" font-size="' + fs + '">без сквозных отверстий на видимой части</text>';
+    }
+
+    const svg = '<svg viewBox="0 0 340 640" role="img" aria-label="Схема сверловки пласти стоевой">' +
+      '<rect class="scheme-box" x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '"></rect>' +
+      holes + dims + labels +
+      "</svg>";
+
+    return boringCard("Пласть стоевой", "вид спереди, отступ от торца " + endOff + " мм", svg,
+      FASTENERS[key].name + " · ЛДСП " + thickness + " мм");
+  }
+
+  // Разметка под евровинты Ø6.3×13 для ответных планок петель и направляющих.
+  function boringCardEuroScrews() {
+    const fs = 12;
+    const x0 = 50;
+    const y0 = 50;
+    const w = 240;
+    const h = 150;
+    const hy = y0 + 37; // 37 мм от переднего края корпуса
+    const hx = x0 + w / 2;
+
+    const svg = '<svg viewBox="0 0 340 250" role="img" aria-label="Разметка под евровинты">' +
+      '<rect class="scheme-box" x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '"></rect>' +
+      '<circle class="scheme-hole scheme-hole--blind" cx="' + (hx - 16) + '" cy="' + hy + '" r="2.5"></circle>' +
+      '<circle class="scheme-hole scheme-hole--blind" cx="' + (hx + 16) + '" cy="' + hy + '" r="2.5"></circle>' +
+      dimV(306, y0, hy, "37", fs) +
+      dimH(hx - 16, hx + 16, hy + 26, "32", fs) +
+      '<text class="scheme-text scheme-text--muted" x="' + hx + '" y="' + (y0 - 8) + '" text-anchor="middle" font-size="' + fs + '">передний край корпуса</text>' +
+      '<text class="scheme-text scheme-text--muted" x="' + hx + '" y="' + (y0 + h - 24) + '" text-anchor="middle" font-size="' + fs + '">Ø5×11 — глухие под евровинт Ø6.3×13</text>' +
+      '<text class="scheme-text scheme-text--muted" x="' + hx + '" y="' + (y0 + h - 8) + '" text-anchor="middle" font-size="' + fs + '">ответные планки петель, направляющие ящиков</text>' +
+      "</svg>";
+
+    return boringCard("Евровинты Ø6.3×13", "парные глухие отверстия, шаг 32 мм", svg,
+      "Глухие Ø5 мм глубиной 11 мм, 37 мм от переднего края корпуса");
+  }
+
+  // Фасад: фрезеровка чашки под петлю Ø35×12,5 мм + разметка саморезов.
+  function boringCardFacade() {
+    const fs = 13;
+    const x0 = 40;
+    const y0 = 40;
+    const w = 400;
+    const h = 620;
+    const cupR = 17.5; // Ø35 мм
+    const cupX = x0 + 22; // центр чашки 21,5–22,5 мм от края
+    const cupYTop = y0 + 100; // 80–100 мм от верха, принято 100
+    const cupYBottom = y0 + h - 100;
+
+    function cupGroup(cy) {
+      return '<circle class="scheme-hole--cup" cx="' + cupX + '" cy="' + cy + '" r="' + cupR + '"></circle>' +
+        screwMark(cupX - 22.5, cy, 3) + screwMark(cupX + 22.5, cy, 3) +
+        '<line class="scheme-axis" x1="' + (cupX - cupR) + '" y1="' + cy + '" x2="' + (cupX + cupR) + '" y2="' + cy + '"></line>';
+    }
+
+    const svg = '<svg viewBox="0 0 480 720" role="img" aria-label="Разметка чашки петли на фасаде">' +
+      '<rect class="scheme-box" x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '"></rect>' +
+      cupGroup(cupYTop) + cupGroup(cupYBottom) +
+      dimH(x0, cupX, 26, "21,5–22,5", fs) +
+      dimV(26, y0, cupYTop, "80–100", fs) +
+      dimV(26, cupYBottom, y0 + h, "80–100", fs) +
+      '<text class="scheme-text scheme-text--muted" x="' + (cupX + 40) + '" y="' + (cupYTop - 24) + '" text-anchor="middle" font-size="' + fs + '">чашка Ø35, глубина 12,5 мм</text>' +
+      '<text class="scheme-text scheme-text--muted" x="' + (cupX + 40) + '" y="' + (cupYBottom + 34) + '" text-anchor="middle" font-size="' + fs + '">саморезы 4×16 (щека петли)</text>' +
+      '<text class="scheme-text scheme-text--muted" x="' + (x0 + w / 2) + '" y="' + (y0 + h / 2) + '" text-anchor="middle" font-size="' + fs + '" transform="rotate(-90 ' + (x0 + w / 2) + ' ' + (y0 + h / 2) + ')">фасад</text>' +
+      "</svg>";
+
+    return boringCard("Фасад — чашка под петлю", "фрезеровка Ø35×12,5 мм", svg,
+      "Центр чашки 21,5–22,5 мм от края, 80–100 мм от верха/низа; разметка саморезов щеки петли");
+  }
+
+  // Задняя стенка ХДФ 4 мм: паз 4×10 мм с отступом 16 мм от заднего края.
+  function boringCardBackGroove() {
+    const fs = 13;
+    const x0 = 30;
+    const y0 = 30;
+    const w = 500;
+    const h = 340;
+    const grooveY = y0 + h - 16 - 4; // отступ 16 мм от заднего края, ширина паза 4 мм
+
+    const svg = '<svg viewBox="0 0 560 430" role="img" aria-label="Паз под заднюю стенку ХДФ">' +
+      '<rect class="scheme-box" x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '"></rect>' +
+      '<rect class="scheme-groove" x="' + x0 + '" y="' + grooveY + '" width="' + w + '" height="4"></rect>' +
+      dimV(546, y0 + h, grooveY + 4, "16", fs) +
+      '<text class="scheme-text scheme-text--muted" x="' + (x0 + w / 2) + '" y="' + (grooveY - 12) + '" text-anchor="middle" font-size="' + fs + '">паз 4×10 мм (ширина × глубина)</text>' +
+      '<text class="scheme-text scheme-text--muted" x="' + (x0 + w / 2) + '" y="' + (y0 + h + 28) + '" text-anchor="middle" font-size="' + fs + '">задний край детали</text>' +
+      "</svg>";
+
+    return boringCard("Задняя стенка ХДФ 4 мм", "паз в торце детали", svg,
+      "Паз 4×10 мм с отступом 16 мм от заднего края — под листовую заднюю стенку корпуса");
+  }
+
+  function syncFastener() {
+    const key = getFastener();
+    fastenerOptions.forEach((option) => {
+      const input = option.querySelector("input");
+      option.classList.toggle("is-active", Boolean(input && input.checked));
+    });
+    if (fastenerHint) {
+      fastenerHint.textContent = FASTENERS[key].hint;
+    }
+    renderBoring();
+    renderAssemblyGuide();
+  }
+
+  function renderBoring() {
+    if (!boringOutput) {
+      return;
+    }
+
+    const key = getFastener();
+    const thickness = readClamped(boringThickness, 16, 18, 16);
+
+    boringOutput.innerHTML = [
+      boringCardShelfEnd(key, thickness),
+      boringCardUprightFace(key, thickness),
+      boringCardEuroScrews(),
+      boringCardFacade(),
+      boringCardBackGroove()
+    ].join("");
+  }
+
+  // Чек-лист «Пошаговая инструкция по сборке изделия» по параметрам присадки.
+  function renderAssemblyGuide() {
+    if (!assemblyGuide || !window.AssemblyGuide) {
+      return;
+    }
+
+    window.AssemblyGuide.render(assemblyGuide, {
+      modules: 1,
+      thickness: readClamped(boringThickness, 16, 18, 16),
+      tie: getFastener(),
+      shelves: readClamped(boringShelves, 0, 30, 2),
+      drawers: readClamped(boringDrawers, 0, 20, 0),
+      facades: readClamped(boringFacades, 0, 50, 2),
+      facadeType: boringFacadeType ? boringFacadeType.value : "swing",
+      back: "groove"
+    });
+  }
+
   function calculate() {
     const map = buildMap();
     lastMap = map;
@@ -509,6 +825,27 @@
       radio.addEventListener("change", () => syncMode());
     });
 
+    fastenerRadios.forEach((radio) => {
+      radio.addEventListener("change", () => syncFastener());
+    });
+
+    if (boringThickness) {
+      boringThickness.addEventListener("change", () => {
+        renderBoring();
+        renderAssemblyGuide();
+      });
+    }
+
+    [boringShelves, boringDrawers, boringFacades].forEach((input) => {
+      if (input) {
+        input.addEventListener("input", renderAssemblyGuide);
+      }
+    });
+
+    if (boringFacadeType) {
+      boringFacadeType.addEventListener("change", renderAssemblyGuide);
+    }
+
     document.addEventListener("input", (event) => {
       if (event.target instanceof HTMLInputElement && event.target.type === "number") {
         calculate();
@@ -562,6 +899,7 @@
 
     syncCustomVisibility(false);
     syncMode(false);
+    syncFastener();
     updateRemoveButtons();
     calculate();
   }

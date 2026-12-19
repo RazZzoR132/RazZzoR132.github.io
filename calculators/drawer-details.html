@@ -106,6 +106,18 @@
               <small>Сверху и снизу от проёма, делится между ящиками.</small>
             </div>
 
+            <div class="field">
+              <label for="shelves-count">Количество полок, шт.</label>
+              <input id="shelves-count" type="number" min="0" max="10" step="1" value="1" inputmode="numeric">
+              <small>Полки делят свободное место над зоной ящиков.</small>
+            </div>
+
+            <div class="field">
+              <label for="front-gap">Зазор фасадов, мм</label>
+              <input id="front-gap" type="number" min="0" max="6" step="0.5" value="2.5" inputmode="decimal">
+              <small>Зазор между фасадами и по периметру корпуса: стандарт 2–3 мм.</small>
+            </div>
+
             <div class="field field--wide">
               <label for="bottom-type">Материал дна (ДВП/ХДФ 4 мм)</label>
               <select id="bottom-type">
@@ -207,6 +219,33 @@
         </div>
       </section>
 
+      <section class="panel" aria-labelledby="body2d-title">
+        <h2 class="panel__title" id="body2d-title">
+          2D-визуализация корпуса <span>вид спереди + вид сбоку (разрез)</span>
+        </h2>
+
+        <div class="boring-grid">
+          <div class="boring-card">
+            <h3 class="boring-card__title">Вид спереди <span>фасады, полки, габариты, точки крепления</span></h3>
+            <div id="body-front-svg"></div>
+            <p class="boring-card__meta" id="body-front-meta"></p>
+          </div>
+          <div class="boring-card">
+            <h3 class="boring-card__title">Вид сбоку / разрез <span>ящик, направляющие, паз задней стенки</span></h3>
+            <div id="body-side-svg"></div>
+            <p class="boring-card__meta" id="body-side-meta"></p>
+          </div>
+        </div>
+
+        <div class="hint-box">
+          <p>
+            Крестиками на разрезе отмечены точки привязки фурнитуры: направляющие ящиков,
+            крепление полок (конфирмат/шкант по системе 32 мм) и саморезы фасадов.
+            Зазор 12,7 мм на сторону под шариковые направляющие показан жёлтым на плане выше.
+          </p>
+        </div>
+      </section>
+
       <section class="panel" aria-labelledby="parts-title">
         <h2 class="panel__title" id="parts-title">Деталировка <span>на 1 ящик и на партию</span></h2>
 
@@ -273,6 +312,15 @@
         <h3>6. Кромка</h3>
         <p>На один ящик кромкуются два передних торца боковин и два верхних торца стенок:</p>
         <code class="formula">L кромки = 2 × Высота ящика + 2 × Ширина стенки</code>
+
+        <h3>7. 2D-визуализация корпуса</h3>
+        <p>
+          На виде спереди показаны габариты корпуса, полки и фасады ящиков с зазором 2–3 мм;
+          на разрезе — ящик на направляющих с зазором 12,7 мм на сторону (шариковые полного
+          выдвижения), паз под заднюю стенку ХДФ 4×10 мм с отступом 16 мм и точки привязки
+          всей фурнитуры.
+        </p>
+        <code class="formula">Зазор фасадов = 2–3 мм; зазор направляющих = 12,7 мм на сторону</code>
 
         <h3>Что важно учитывать</h3>
         <ul>

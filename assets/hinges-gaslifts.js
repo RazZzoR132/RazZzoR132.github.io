@@ -127,7 +127,8 @@
       return [height / 2];
     }
 
-    const offset = Math.min(100, Math.max(40, Math.round(height * 0.2)));
+    // Отступ первой и последней чашки от верха/низа фасада: стандарт 80–100 мм.
+    const offset = clamp(Math.round(height * 0.2), 80, 100);
 
     if (height < offset * 2 + 20) {
       const step = height / (count + 1);
@@ -258,6 +259,16 @@
     const parts = positions.map((position) => {
       const y = facadeY + position * scale;
       return (
+        // Чашка петли Ø35 мм (условный размер) + саморезы щеки петли.
+        '<circle class="scheme-hole--cup" cx="165" cy="' + y.toFixed(1) + '" r="12"></circle>' +
+        '<line class="scheme-screw" x1="161.5" y1="' + (y - 16).toFixed(1) +
+        '" x2="168.5" y2="' + (y - 16).toFixed(1) + '"></line>' +
+        '<line class="scheme-screw" x1="165" y1="' + (y - 19.5).toFixed(1) +
+        '" x2="165" y2="' + (y - 12.5).toFixed(1) + '"></line>' +
+        '<line class="scheme-screw" x1="161.5" y1="' + (y + 16).toFixed(1) +
+        '" x2="168.5" y2="' + (y + 16).toFixed(1) + '"></line>' +
+        '<line class="scheme-screw" x1="165" y1="' + (y + 12.5).toFixed(1) +
+        '" x2="165" y2="' + (y + 19.5).toFixed(1) + '"></line>' +
         '<line class="scheme-hinge-line" x1="165" y1="' + y.toFixed(1) +
         '" x2="246" y2="' + y.toFixed(1) + '"></line>' +
         '<circle class="scheme-hinge" cx="165" cy="' + y.toFixed(1) + '" r="8"></circle>' +
@@ -322,6 +333,7 @@
       lines.push("Нагрузка на петлю: " + weightFormat.format(result.loadPerHinge) + " кг");
       lines.push("Разметка чашек от верхнего края: " +
         positions.map((position) => intFormat.format(Math.round(position)) + " мм").join(", "));
+      lines.push("Фрезеровка чашки: Ø35 мм, глубина 12,5 мм, центр 21,5–22,5 мм от края фасада.");
     } else {
       lines.push("Расчётное усилие на 1 газлифт: " + intFormat.format(Math.ceil(result.requiredForce)) + " Н");
       lines.push("Рекомендуемая пара: 2 × " + intFormat.format(result.springForce) + " Н");

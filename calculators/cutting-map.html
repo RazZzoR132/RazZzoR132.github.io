@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#145d8a">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="stylesheet" href="../assets/style.css">
+  <script src="../assets/assembly-guide.js" defer></script>
   <script src="../assets/cutting-map.js" defer></script>
 </head>
 <body>
@@ -187,6 +188,92 @@
 
       <section class="cutting-results" id="map-output" aria-live="polite" aria-label="Схемы раскроя листов"></section>
 
+      <section class="panel boring-panel" id="boring-panel" aria-labelledby="boring-title">
+        <h2 class="panel__title" id="boring-title">
+          Карта технологической присадки <span>сверловка деталей корпуса</span>
+        </h2>
+
+        <form class="form-grid" id="boring-form" onsubmit="return false;">
+          <div class="field field--wide">
+            <span class="field__label">Тип крепежа корпуса</span>
+            <div class="mode-switch mode-switch--three" role="radiogroup" aria-label="Тип крепежа корпуса">
+              <label class="mode-switch__option is-active" data-fastener-option="confirmat-dowel">
+                <input type="radio" name="fastener" value="confirmat-dowel" checked>
+                <span>Конфирмат 7×50 +<br>деревянный шкант 8×30 мм</span>
+              </label>
+              <label class="mode-switch__option" data-fastener-option="minifix-dowel">
+                <input type="radio" name="fastener" value="minifix-dowel">
+                <span>Эксцентриковая стяжка<br>(Минификс Ø15) + шкант 8×30 мм</span>
+              </label>
+              <label class="mode-switch__option" data-fastener-option="confirmat-only">
+                <input type="radio" name="fastener" value="confirmat-only">
+                <span>Только конфирмат 7×50 мм</span>
+              </label>
+            </div>
+            <small id="fastener-hint"></small>
+          </div>
+
+          <div class="field">
+            <label for="boring-thickness">Толщина ЛДСП</label>
+            <select id="boring-thickness">
+              <option value="16" selected>16 мм</option>
+              <option value="18">18 мм</option>
+            </select>
+            <small>Отверстие в пласти стоевой от торца: 8 мм при плите 16 мм, 9 мм — при 18 мм.</small>
+          </div>
+
+          <div class="field">
+            <label for="boring-shelves">Жёстких полок в корпусе, шт.</label>
+            <input id="boring-shelves" type="number" min="0" max="30" step="1" value="2" inputmode="numeric">
+            <small>Каждая полка — 4 глухих отверстия Ø5×11 под евровинты, 37 мм от переднего края.</small>
+          </div>
+
+          <div class="field">
+            <label for="boring-drawers">Ящиков в корпусе, шт.</label>
+            <input id="boring-drawers" type="number" min="0" max="20" step="1" value="0" inputmode="numeric">
+            <small>Нужно для разметки направляющих и этапа сборки ящиков в инструкции.</small>
+          </div>
+
+          <div class="field">
+            <label for="boring-facades">Распашных фасадов, шт.</label>
+            <input id="boring-facades" type="number" min="0" max="50" step="1" value="2" inputmode="numeric">
+            <small>По 2 чашки Ø35 мм на фасад — входит в сверловку и навеску фасадов.</small>
+          </div>
+
+          <div class="field">
+            <label for="boring-facade-type">Тип фасадов</label>
+            <select id="boring-facade-type">
+              <option value="swing" selected>Распашные на петлях (чашка Ø35)</option>
+              <option value="push">Откидные push-open (без чашки)</option>
+              <option value="none">Без фасадов</option>
+            </select>
+          </div>
+        </form>
+
+        <div class="boring-grid" id="boring-output" aria-live="polite"></div>
+
+        <div class="hint-box">
+          <p>
+            Схемы присадки строятся по системе 32 мм: межосевые отверстия расходятся кратно 32 мм,
+            отступ от переднего и заднего края торца — 37 мм. Перед раскроем сверьте размеры
+            с фурнитурой конкретного производителя.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel assembly-guide-panel" aria-labelledby="assembly-guide-title">
+        <h2 class="panel__title" id="assembly-guide-title">
+          Пошаговая инструкция по сборке изделия <span>живой чек-лист</span>
+        </h2>
+
+        <div id="assembly-guide" aria-live="polite"></div>
+
+        <p class="result__note" style="margin-top: 12px;">
+          Чек-лист строится автоматически по параметрам присадки выше и входит в выгрузку
+          «Копировать таблицу», «Скачать .csv» и печать через панель экспорта расчёта.
+        </p>
+      </section>
+
       <div class="ad-slot" aria-label="Рекламный блок"></div>
 
       <section class="seo-block" aria-labelledby="formulas-title">
@@ -241,6 +328,18 @@
         <p>На каждую полосу приходится один поперечный рез на всю рабочую ширину, плюс вертикальные резы по высоте полосы.</p>
         <code class="formula">L пропилов = Σ (Ширина раб. + (n − 1) × H полосы)</code>
         <code class="formula">L, м = L пропилов / 1000</code>
+
+        <h3>7. Карта технологической присадки</h3>
+        <p>
+          Для корпуса из ЛДСП 16/18 мм схема сверловки зависит от выбранного крепежа:
+          конфирмат 7×50 с деревянным шкантом 8×30 мм, эксцентриковая стяжка Минификс Ø15
+          со шкантом или только конфирмат.
+        </p>
+        <code class="formula">Торец горизонта: Ø5×40 под конфирмат + глухое Ø8×16 под шкант, шаг 32 мм, отступ 37 мм от края</code>
+        <code class="formula">Пласть стоевой: Ø7 с зенковкой, отступ от торца 8 мм (плита 16) / 9 мм (плита 18) + глухое Ø8×14</code>
+        <code class="formula">Евровинты Ø6.3×13: парные глухие Ø5×11, 37 мм от переднего края, межосевой шаг 32 мм</code>
+        <code class="formula">Фасад: чашка Ø35×12,5 мм, центр 21,5–22,5 мм от края, 80–100 мм от верха/низа</code>
+        <code class="formula">Паз под ХДФ 4×10 мм с отступом 16 мм от заднего края задней стенки</code>
 
         <h3>Что важно учитывать</h3>
         <ul>

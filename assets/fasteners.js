@@ -14,6 +14,10 @@
   const backAreaInput = document.getElementById("back-area");
   const facadesInput = document.getElementById("facade-count");
   const legsInput = document.getElementById("legs-count");
+  const facadeTypeSelect = document.getElementById("facade-type");
+  const drawersInput = document.getElementById("drawers-count");
+
+  const assemblyGuide = document.getElementById("assembly-guide");
 
   const modulesOutput = document.getElementById("modules-total");
   const tiesOutput = document.getElementById("ties-total");
@@ -61,6 +65,31 @@
 
   function withReserve(value) {
     return value > 0 ? Math.ceil(value * (1 + RESERVE / 100) - 1e-9) : 0;
+  }
+
+  // Чек-лист «Пошаговая инструкция по сборке изделия» по параметрам заказа.
+  const GUIDE_TIE_BY_CONNECTION = {
+    confirmat: "confirmat-only",
+    minifix: "minifix-dowel",
+    mixed: "confirmat-dowel"
+  };
+
+  function renderAssemblyGuide(result) {
+    if (!assemblyGuide || !window.AssemblyGuide) {
+      return;
+    }
+
+    window.AssemblyGuide.render(assemblyGuide, {
+      modules: result.modules,
+      thickness: 16,
+      tie: GUIDE_TIE_BY_CONNECTION[result.type] || "confirmat-only",
+      shelves: result.fixedShelves,
+      removableShelves: result.removableShelves,
+      drawers: Math.floor(readClamped(drawersInput, 0, 100, 0)),
+      facades: result.facades,
+      facadeType: facadeTypeSelect ? facadeTypeSelect.value : "swing",
+      back: "screws"
+    });
   }
 
   function calculate() {
@@ -182,6 +211,8 @@
       baseTotal,
       purchaseTotal
     };
+
+    renderAssemblyGuide(lastResult);
 
     return lastResult;
   }

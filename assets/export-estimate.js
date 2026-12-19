@@ -369,6 +369,10 @@
       if (control.closest("table, .seo-block")) {
         return;
       }
+      // Чекбоксы чек-листа сборки — не параметры расчёта.
+      if (control.closest(".assembly-guide")) {
+        return;
+      }
       if (!isVisible(control)) {
         return;
       }
@@ -547,6 +551,27 @@
         if (texts.some(function (text) { return Boolean(text); })) {
           rows.push(texts);
         }
+      });
+    });
+
+    // Чек-лист «Пошаговая инструкция по сборке изделия» — в выгрузку и печать.
+    scope.querySelectorAll(".assembly-guide").forEach(function (guide) {
+      if (guide.closest(EXCLUDE_SELECTOR) || !isVisible(guide)) {
+        return;
+      }
+
+      guide.querySelectorAll(".assembly-guide__stage").forEach(function (stage) {
+        var stageTitle = cleanText(stage.getAttribute("data-stage-title"));
+        if (stageTitle) {
+          rows.push([stageTitle]);
+        }
+
+        stage.querySelectorAll(".assembly-guide__item").forEach(function (item) {
+          var text = cleanText(item.getAttribute("data-item-text") || item.textContent);
+          if (text) {
+            rows.push(["☐ " + text]);
+          }
+        });
       });
     });
 

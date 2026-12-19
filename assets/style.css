@@ -1116,6 +1116,7 @@ body[class*="theme-"] .card__tag {
   .ad-slot,
   .calc-layout,
   .details-panel,
+  .boring-panel,
   .seo-block,
   .page-head__lead,
   .breadcrumbs,
@@ -1883,6 +1884,198 @@ body[class*="theme-"] .card__tag {
 
 .scheme-force-head {
   fill: var(--teal);
+}
+
+/* ---------- Карта присадки и 2D-визуализация корпуса ---------- */
+
+.boring-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.boring-card {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.boring-card__title {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.boring-card__title span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.boring-card svg {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.boring-card__meta {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.scheme-hole {
+  fill: #fff;
+  stroke: var(--accent-dark);
+  stroke-width: 1.4;
+}
+
+.scheme-hole--blind {
+  fill: #e5f0f8;
+  stroke-dasharray: 3 2.4;
+}
+
+.scheme-hole--cup {
+  fill: #fff;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.scheme-groove {
+  fill: #fbe3bf;
+  stroke: #d9a45b;
+  stroke-width: 1;
+}
+
+.scheme-screw {
+  stroke: var(--accent-dark);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+.scheme-axis {
+  stroke: #b9c8d5;
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
+
+.scheme-front {
+  fill: #e5f0f8;
+  stroke: var(--accent-dark);
+  stroke-width: 1.5;
+}
+
+/* ---------- Чек-лист «Пошаговая инструкция по сборке изделия» ---------- */
+
+.assembly-guide__summary {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.assembly-guide__stage {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.assembly-guide__stage-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--accent-dark);
+}
+
+.assembly-guide__stage-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--surface);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.assembly-guide__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assembly-guide__item + .assembly-guide__item {
+  margin-top: 8px;
+}
+
+.assembly-guide__check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.assembly-guide__check input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+
+.assembly-guide__item.is-done .assembly-guide__check span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+@media print {
+  .assembly-guide__summary {
+    background: #fff;
+    border-color: #c3ccd4;
+    color: #000;
+  }
+
+  .assembly-guide__stage {
+    background: #fff;
+    border-color: #c3ccd4;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .assembly-guide__check {
+    color: #000;
+  }
+}
+
+@media (max-width: 480px) {
+  .assembly-guide__stage {
+    padding: 12px;
+  }
+
+  .assembly-guide__check {
+    font-size: 0.88rem;
+  }
 }
 
 .recommend {
@@ -3237,6 +3430,36 @@ body.dark-theme .scheme-tab.is-active {
   background: var(--accent);
   border-color: var(--accent);
   color: #0e1620;
+}
+
+body.dark-theme .boring-card {
+  border-color: var(--line);
+  background: var(--surface-soft);
+}
+
+body.dark-theme .boring-card svg {
+  background: #121a23;
+}
+
+body.dark-theme .scheme-hole,
+body.dark-theme .scheme-hole--cup {
+  fill: #1a2430;
+}
+
+body.dark-theme .scheme-hole--blind {
+  fill: #1e3245;
+}
+
+body.dark-theme .scheme-front {
+  fill: #1e3245;
+}
+
+body.dark-theme .scheme-screw {
+  stroke: #6f9fce;
+}
+
+body.dark-theme .scheme-axis {
+  stroke: #3b4d5f;
 }
 
 /* Брендовый знак и прочее */

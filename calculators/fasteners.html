@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#145d8a">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="stylesheet" href="../assets/style.css">
+  <script src="../assets/assembly-guide.js" defer></script>
   <script src="../assets/fasteners.js" defer></script>
 </head>
 <body>
@@ -103,6 +104,22 @@
             </div>
 
             <div class="field">
+              <label for="facade-type">Тип фасадов</label>
+              <select id="facade-type">
+                <option value="swing" selected>Распашные на петлях (чашка Ø35)</option>
+                <option value="push">Откидные push-open (без чашки)</option>
+                <option value="none">Без фасадов</option>
+              </select>
+              <small>Влияет на этапы сверловки чашек и навески фасадов в инструкции по сборке.</small>
+            </div>
+
+            <div class="field">
+              <label for="drawers-count">Количество ящиков, шт.</label>
+              <input id="drawers-count" type="number" min="0" max="100" step="1" value="0" inputmode="numeric">
+              <small>Ящичные короба для этапа сборки в инструкции по сборке.</small>
+            </div>
+
+            <div class="field">
               <label for="legs-count">Количество ножек/опор, шт.</label>
               <input id="legs-count" type="number" min="0" max="200" step="1" value="4" inputmode="numeric">
               <small>По 4 самореза на опору.</small>
@@ -178,6 +195,19 @@
           <p>Позиции с нулевым количеством отключаются автоматически: например, при выборе минификсов конфирматы и шканты не считаются.</p>
           <p>Заглушки берутся один к одному к конфирматам, у которых головка остаётся на виду.</p>
         </div>
+      </section>
+
+      <section class="panel assembly-guide-panel" aria-labelledby="assembly-guide-title">
+        <h2 class="panel__title" id="assembly-guide-title">
+          Пошаговая инструкция по сборке изделия <span>живой чек-лист</span>
+        </h2>
+
+        <div id="assembly-guide" aria-live="polite"></div>
+
+        <p class="result__note" style="margin-top: 12px;">
+          Чек-лист строится автоматически по параметрам изделия выше и входит в выгрузку
+          «Копировать таблицу», «Скачать .csv» и печать через панель экспорта расчёта.
+        </p>
       </section>
 
       <div class="ad-slot" aria-label="Рекламный блок"></div>
