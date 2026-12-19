@@ -6,8 +6,26 @@
 (function () {
   "use strict";
 
+  // Яндекс Метрика: счётчик 115211999.
+  if (typeof window.ym !== "function") {
+    (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+    m[i].l=1*new Date();
+    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+    (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+
+    ym(115211999, "init", {
+      ssr: true,
+      webvisor: true,
+      clickmap: true,
+      trackLinks: true,
+      accurateTrackBounce: true
+    });
+  }
+
   var PANEL_ATTR = "data-export-estimate";
   var EXCLUDE_SELECTOR = ".export-panel, [data-export-ignore]";
+  var metrikaNoscriptAdded = false;
 
   /* ---------- Темы разделов ---------- */
 
@@ -860,6 +878,14 @@
     }
 
     var action = button.getAttribute("data-export-action");
+    if (action !== "copy" && action !== "csv" && action !== "print") {
+      return;
+    }
+
+    if (typeof ym === "function") {
+      ym(115211999, "reachGoal", "export_estimate");
+    }
+
     var data = buildExportData();
 
     if (action === "copy") {
@@ -886,7 +912,28 @@
     }
   }
 
+  function appendMetrikaNoscript() {
+    if (metrikaNoscriptAdded || !document.body) {
+      return;
+    }
+    metrikaNoscriptAdded = true;
+
+    var noscript = document.createElement("noscript");
+    var wrapper = document.createElement("div");
+    var image = document.createElement("img");
+
+    image.src = "https://mc.yandex.ru/watch/115211999";
+    image.style.position = "absolute";
+    image.style.left = "-9999px";
+    image.alt = "";
+
+    wrapper.appendChild(image);
+    noscript.appendChild(wrapper);
+    document.body.appendChild(noscript);
+  }
+
   function init() {
+    appendMetrikaNoscript();
     applyTheme();
     ensureThemeToggle();
 
