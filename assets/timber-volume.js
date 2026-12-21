@@ -65,6 +65,10 @@
     return Math.min(max, Math.max(min, value));
   }
 
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
+  }
+
   function readClamped(input, min, max, fallback) {
     const value = toNumber(input.value, fallback);
     return clamp(value, min, max);
@@ -123,11 +127,11 @@
       const needed = readClamped(volumeInput, 0.0001, 1000, 0);
       usefulVolume = needed;
       requestedPieces = volumeOne > 0
-        ? Math.ceil((needed * reserveFactor) / volumeOne - 1e-9)
+        ? safeCeil((needed * reserveFactor) / volumeOne)
         : 0;
     } else {
       const qty = Math.floor(readClamped(qtyInput, 1, 100000, 1));
-      requestedPieces = Math.ceil(qty * reserveFactor - 1e-9);
+      requestedPieces = safeCeil(qty * reserveFactor);
       usefulVolume = qty * volumeOne;
     }
 

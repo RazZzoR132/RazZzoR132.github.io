@@ -3513,9 +3513,7 @@ body.dark-theme .export-panel__btn.is-copied {
 
 @media (max-width: 768px) {
 .details-table {
-display: block;
-overflow-x: auto;
-white-space: nowrap;
+min-width: 620px;
 }
 input[type="number"], 
 select {

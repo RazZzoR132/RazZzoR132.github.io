@@ -63,6 +63,10 @@
     return Math.min(max, Math.max(min, value));
   }
 
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
+  }
+
   function readClamped(input, min, max, fallback) {
     const value = toNumber(input.value, fallback);
     return clamp(value, min, max);
@@ -135,7 +139,7 @@
     const areaWithWaste = netArea * (1 + waste / 100);
     const edgeWithWaste = netEdgeMeters * (1 + edgeWastePercent / 100);
     const sheets = sheetArea > 0
-      ? Math.ceil(areaWithWaste / sheetArea - 1e-9)
+      ? safeCeil(areaWithWaste / sheetArea)
       : 0;
     const totalCost = sheets * pricePerSheet + edgeWithWaste * pricePerMeter;
 
