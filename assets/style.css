@@ -3523,7 +3523,10 @@ overflow-x: auto;
 max-width: 100%;
 }
 .details-panel, .container {
-overflow-x: clip;
+overflow-x: hidden;
+max-width: 100%;
+}
+.calc-layout {
 max-width: 100%;
 }
 .details-table {
