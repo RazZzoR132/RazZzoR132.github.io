@@ -3518,8 +3518,13 @@ overflow-x: auto;
 -webkit-overflow-scrolling: touch;
 }
 .table-scroll {
-margin: 0 -16px;
-padding: 0 16px;
+overflow-x: auto;
+-webkit-overflow-scrolling: touch;
+max-width: 100%;
+}
+.details-panel, .container {
+overflow-x: clip;
+max-width: 100%;
 }
 .details-table {
 min-width: 620px;
