@@ -3512,6 +3512,10 @@ body.dark-theme .export-panel__btn.is-copied {
 }
 
 @media (max-width: 768px) {
+.calc-layout {
+grid-template-columns: 1fr;
+gap: 16px;
+}
 .table-scroll,
 .details-panel {
 overflow-x: auto;
