@@ -3510,3 +3510,27 @@ body.dark-theme .export-panel__btn.is-copied {
     box-shadow: none !important;
   }
 }
+
+@media (max-width: 768px) {
+.details-table {
+display: block;
+overflow-x: auto;
+white-space: nowrap;
+}
+input[type="number"], 
+select {
+min-height: 44px;
+font-size: 16px;
+}
+.btn {
+min-height: 44px;
+padding: 12px 20px;
+}
+.container {
+padding: 16px;
+}
+.result-card {
+padding: 16px;
+margin-bottom: 12px;
+}
+}
