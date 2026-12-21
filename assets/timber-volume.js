@@ -152,7 +152,7 @@
     piecesNote.textContent = "штук к покупке: " + intFormat.format(pieces);
     surfaceOutput.textContent = areaFormat.format(surfaceTotal) + " м²";
     weightOutput.textContent = formatWeight(weightTotal) + " кг";
-    weightNote.textContent = species.name + " · " + species.density + " кг/м³";
+    weightNote.textContent = species.name + " · " + species.density + " кг/м³ (ориентировочно, зависит от влажности)";
     costOneOutput.textContent = moneyFormat.format(Math.round(costOne)) + " ₽";
     totalCostOutput.textContent = moneyFormat.format(Math.round(totalCost)) + " ₽";
 
