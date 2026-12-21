@@ -127,6 +127,15 @@
     const edgeWastePercent = readClamped(edgeWaste, 0, 100, 0);
     const rows = getRows();
 
+    const oversizedParts = [];
+    const maxSheet = Math.max(sheet.length, sheet.width);
+    const minSheet = Math.min(sheet.length, sheet.width);
+    rows.forEach((row) => {
+      const maxPart = Math.max(row.length, row.width);
+      const minPart = Math.min(row.length, row.width);
+      if (maxPart > maxSheet || minPart > minSheet) oversizedParts.push(row.name);
+    });
+
     let netArea = 0;
     let netEdgeMeters = 0;
 
@@ -154,6 +163,22 @@
     edgeLengthOutput.textContent = numberFormat2.format(edgeWithWaste) + " м";
     totalCostOutput.textContent = moneyFormat.format(Math.round(totalCost)) + " ₽";
 
+    let warn = document.getElementById("oversize-warning");
+    if (!warn) {
+      warn = document.createElement("p");
+      warn.id = "oversize-warning";
+      warn.className = "status status--error";
+      warn.style.marginTop = "10px";
+      const panel = document.querySelector(".details-panel");
+      if (panel) panel.appendChild(warn);
+    }
+    if (warn) {
+      warn.textContent = oversizedParts.length
+        ? "⚠️ Детали «" + oversizedParts.join(", ") + "» физически не помещаются в выбранный лист даже с учётом поворота. Проверьте размеры."
+        : "";
+      warn.hidden = oversizedParts.length === 0;
+    }
+
     edgeNote.textContent = edgeWastePercent > 0
       ? "с запасом " + numberFormat0.format(edgeWastePercent) + " %"
       : "без запаса";
@@ -177,7 +202,8 @@
       areaWithWaste,
       edgeWithWaste,
       sheets,
-      totalCost
+      totalCost,
+      oversizedParts
     };
   }
 
