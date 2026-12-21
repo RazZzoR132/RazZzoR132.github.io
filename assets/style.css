@@ -3517,9 +3517,14 @@ body.dark-theme .export-panel__btn.is-copied {
 overflow-x: auto;
 -webkit-overflow-scrolling: touch;
 }
+.table-scroll {
+margin: 0 -16px;
+padding: 0 16px;
+}
 .details-table {
 min-width: 620px;
 width: 100%;
+border-collapse: collapse;
 }
 input[type="number"], 
 select {
