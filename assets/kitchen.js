@@ -134,8 +134,15 @@
     const drawers = Math.floor(readClamped(drawersInput, 0, 20, 4));
 
     // Формулы:
-    const bodyAreaOneModule = (2 * bodyHeight * bodyDepth + 2 * avgWidth * bodyDepth + bodyHeight * avgWidth) / 1000000;
-    const bodyArea = bodyAreaOneModule * modules;
+    // Площадь ЛДСП одного модуля: 2 боковины + 2 горизонтали (верх/низ) + задняя стенка
+    const sidePanel = 2 * bodyHeight * bodyDepth; // 2 боковины
+    const topBottom = 2 * avgWidth * bodyDepth; // верх и низ
+    const backPanel = bodyHeight * avgWidth; // задняя стенка
+    const bodyAreaOneModule = (sidePanel + topBottom + backPanel) / 1000000; // в м²
+    const bodyArea = bodyAreaOneModule * modules; // общая площадь всех модулей
+    // Для проверки в консоли (удалишь потом):
+    console.log("Площадь одного модуля:", bodyAreaOneModule, "м²");
+    console.log("Общая площадь корпусов:", bodyArea, "м²");
     const bodyAreaWithWaste = bodyArea * (1 + waste / 100);
     const bodyCost = safeCeil(bodyAreaWithWaste) * ldsPrice;
     const facadeArea = (doorH * doorW * doors) / 1000000;
