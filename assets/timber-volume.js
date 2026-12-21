@@ -117,6 +117,9 @@
     const waste = readClamped(wasteInput, 0, 100, 0);
     const species = getSpecies();
 
+    const standardLength = 6000; // стандартная длина хлыста, мм
+    const oversizedBoards = length > standardLength ? Math.floor(readClamped(qtyInput, 1, 100000, 1)) : 0;
+
     const volumeOne = (thickness * width * length) / 1000000000;
     const reserveFactor = 1 + waste / 100;
 
@@ -155,6 +158,22 @@
     weightNote.textContent = species.name + " · " + species.density + " кг/м³ (ориентировочно, зависит от влажности)";
     costOneOutput.textContent = moneyFormat.format(Math.round(costOne)) + " ₽";
     totalCostOutput.textContent = moneyFormat.format(Math.round(totalCost)) + " ₽";
+
+    let warn = document.getElementById("board-length-warning");
+    if (!warn) {
+      warn = document.createElement("p");
+      warn.id = "board-length-warning";
+      warn.className = "status status--warn";
+      warn.style.marginTop = "10px";
+      const panel = document.querySelector(".panel");
+      if (panel) panel.appendChild(warn);
+    }
+    if (warn) {
+      warn.textContent = length > standardLength
+        ? "⚠️ Длина доски " + length + " мм превышает стандартный хлыст " + standardLength + " мм. Уточните возможность приобретения у поставщика."
+        : "";
+      warn.hidden = length <= standardLength;
+    }
 
     usagePercent.textContent = intFormat.format(usedPercent) + " %";
     usageParts.style.width = usedPercent.toFixed(2) + "%";
