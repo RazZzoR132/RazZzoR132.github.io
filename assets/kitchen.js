@@ -134,7 +134,8 @@
     const drawers = Math.floor(readClamped(drawersInput, 0, 20, 4));
 
     // Формулы:
-    const bodyArea = ((2 * bodyHeight + 2 * avgWidth + 2 * bodyDepth) * modules) / 1000000;
+    const bodyAreaOneModule = (2 * bodyHeight * bodyDepth + 2 * avgWidth * bodyDepth + bodyHeight * avgWidth) / 1000000;
+    const bodyArea = bodyAreaOneModule * modules;
     const bodyAreaWithWaste = bodyArea * (1 + waste / 100);
     const bodyCost = safeCeil(bodyAreaWithWaste) * ldsPrice;
     const facadeArea = (doorH * doorW * doors) / 1000000;
