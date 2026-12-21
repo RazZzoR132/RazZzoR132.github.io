@@ -160,8 +160,13 @@
   let lastResult = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -545,7 +550,7 @@
   }
 
   function ceil(value) {
-    return Math.ceil(value - 1e-9);
+    return safeCeil(value);
   }
 
   function collectTimber() {

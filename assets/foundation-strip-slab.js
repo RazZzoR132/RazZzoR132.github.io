@@ -117,6 +117,10 @@
     return isFinite(number) ? number : NaN;
   }
 
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
+  }
+
   function clamp(value, min, max) {
     if (!isFinite(value)) {
       return min;
@@ -146,7 +150,7 @@
   }
 
   function ceilCount(value) {
-    return Math.ceil(value - 1e-9);
+    return safeCeil(value);
   }
 
   function formatStock(value) {

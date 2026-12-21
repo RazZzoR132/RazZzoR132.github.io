@@ -61,8 +61,13 @@
   let lastResult = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -142,7 +147,7 @@
     const boardArea = (boardLength * boardWidth) / 1000000;
     const packArea = boardArea * boardsPack;
 
-    const packs = packArea > 0 ? Math.ceil(areaReserve / packArea - 1e-9) : 0;
+    const packs = packArea > 0 ? safeCeil(areaReserve / packArea) : 0;
     const boardsTotal = packs * boardsPack;
     const purchasedArea = packs * packArea;
 
@@ -151,7 +156,7 @@
 
     const underlayArea = readClamped(underlayAreaInput, 0.5, 200, 10);
     const underlayPrice = readClamped(underlayPriceInput, 0, 1000000, 0);
-    const underlayRolls = underlayArea > 0 ? Math.ceil(areaReserve / underlayArea - 1e-9) : 0;
+    const underlayRolls = underlayArea > 0 ? safeCeil(areaReserve / underlayArea) : 0;
     const underlayCost = underlayRolls * underlayPrice;
 
     const totalCost = laminateCost + underlayCost;

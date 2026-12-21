@@ -65,8 +65,13 @@
   let lastResult = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -160,14 +165,14 @@
 
     const canVolume = readClamped(canVolumeInput, 0.1, 100, 9);
     const canPrice = readClamped(canPriceInput, 0, 1000000, 0);
-    const paintCans = canVolume > 0 ? Math.ceil(paintVolume / canVolume - 1e-9) : 0;
+    const paintCans = canVolume > 0 ? safeCeil(paintVolume / canVolume) : 0;
     const paintCost = paintCans * canPrice;
 
     const primerLayers = Math.floor(readClamped(primerLayersSelect, 0, 3, 1));
     const primerVolume = wallArea * PRIMER_RATE * primerLayers;
     const primerCan = readClamped(primerCanInput, 0.5, 100, 5);
     const primerPrice = readClamped(primerPriceInput, 0, 1000000, 0);
-    const primerCans = primerCan > 0 ? Math.ceil(primerVolume / primerCan - 1e-9) : 0;
+    const primerCans = primerCan > 0 ? safeCeil(primerVolume / primerCan) : 0;
     const primerCost = primerCans * primerPrice;
 
     const totalCost = paintCost + primerCost;

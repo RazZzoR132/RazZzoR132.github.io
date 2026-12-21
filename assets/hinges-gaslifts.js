@@ -67,7 +67,8 @@
   let toastTimer = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
   }
 

@@ -64,8 +64,13 @@
   let hoverDiagramPart = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -143,7 +148,7 @@
   }
 
   function ceil(value) {
-    return Math.ceil(value - 1e-9);
+    return safeCeil(value);
   }
 
   // Дополнительные материалы по выбранной схеме стропил.
@@ -725,9 +730,9 @@
     const obreshetkaBoardVol = board6 * obreshetkaArea;
     const counterBoardVol = board6 * counterArea;
     const boards =
-      Math.ceil(rafterVolume * (1 + RESERVE / 100) / rafterBoardVol - 1e-9) +
-      Math.ceil(obreshetkaVolume * (1 + RESERVE / 100) / obreshetkaBoardVol - 1e-9) +
-      Math.ceil(counterVolume * (1 + RESERVE / 100) / counterBoardVol - 1e-9) +
+      safeCeil(rafterVolume * (1 + RESERVE / 100) / rafterBoardVol) +
+      safeCeil(obreshetkaVolume * (1 + RESERVE / 100) / obreshetkaBoardVol) +
+      safeCeil(counterVolume * (1 + RESERVE / 100) / counterBoardVol) +
       schemeData.boards;
 
     const weight = totalVolume * WOOD_DENSITY;

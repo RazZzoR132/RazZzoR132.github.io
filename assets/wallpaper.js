@@ -46,8 +46,13 @@
   let toastTimer = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -105,10 +110,10 @@
     const stripLength = height + reserve + rapport;
     const stripsPerRoll = stripLength > 0 ? Math.floor(rollLength / stripLength) : 0;
     const stripsTotal = rollWidth > 0
-      ? Math.ceil(perimeterAfterDeduct / rollWidth - 1e-9)
+      ? safeCeil(perimeterAfterDeduct / rollWidth)
       : 0;
     const rolls = stripsPerRoll > 0
-      ? Math.ceil(stripsTotal / stripsPerRoll - 1e-9)
+      ? safeCeil(stripsTotal / stripsPerRoll)
       : 0;
 
     const rollPrice = readClamped(rollPriceInput, 0, 1000000, 0);
@@ -116,7 +121,7 @@
     const gluePrice = readClamped(gluePriceInput, 0, 1000000, 0);
 
     const wallArea = perimeterAfterDeduct * height;
-    const gluePacks = glueArea > 0 ? Math.ceil(wallArea / glueArea - 1e-9) : 0;
+    const gluePacks = glueArea > 0 ? safeCeil(wallArea / glueArea) : 0;
 
     const wallpaperCost = rolls * rollPrice;
     const glueCost = gluePacks * gluePrice;

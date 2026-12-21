@@ -52,8 +52,13 @@
   let lastResult = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -98,7 +103,7 @@
     const totalLength = zoneLength + supplyLength;
 
     const maxLoop = MAX_LOOP_LENGTH[diameter] || 90;
-    const loops = Math.max(1, Math.ceil(zoneLength / maxLoop - 1e-9));
+    const loops = Math.max(1, safeCeil(zoneLength / maxLoop));
     const loopLength = totalLength / loops;
 
     const coolantVolume = totalLength * coolantPerMeter(diameter);

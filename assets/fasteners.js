@@ -36,8 +36,13 @@
   let lastResult = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -64,7 +69,7 @@
   }
 
   function withReserve(value) {
-    return value > 0 ? Math.ceil(value * (1 + RESERVE / 100) - 1e-9) : 0;
+    return value > 0 ? safeCeil(value * (1 + RESERVE / 100)) : 0;
   }
 
   // Чек-лист «Пошаговая инструкция по сборке изделия» по параметрам заказа.
@@ -127,7 +132,7 @@
 
     // Периметр задних стенок оценивается как 4·√(S·n), шаг крепления 150 мм.
     const backPerimeter = backArea > 0 ? 4 * Math.sqrt(backArea * modules) : 0;
-    const screws3 = Math.ceil(backPerimeter / 0.15 - 1e-9);
+    const screws3 = safeCeil(backPerimeter / 0.15);
 
     const rows = [
       {

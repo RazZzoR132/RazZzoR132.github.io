@@ -41,8 +41,13 @@
   let lastResult = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -93,11 +98,11 @@
 
     // Количество листов по полезной ширине с учётом бокового нахлёста.
     const effectiveWidth = Math.max(0.05, (sheetWidth - overlap) / 1000);
-    const columns = Math.ceil(lengthWithOverhangs / effectiveWidth - 1e-9);
+    const columns = safeCeil(lengthWithOverhangs / effectiveWidth);
     const sheetCount = columns * slopes;
 
     // Гибкая черепица — упаковками по ~3 м².
-    const packCount = Math.ceil(slopeArea * (1 + RESERVE / 100) / 3 - 1e-9);
+    const packCount = safeCeil(slopeArea * (1 + RESERVE / 100) / 3);
 
     // Конёк: длина дома для двускатной, 0 для односкатной.
     const ridgeLength = type === "gable" ? houseLength : 0;

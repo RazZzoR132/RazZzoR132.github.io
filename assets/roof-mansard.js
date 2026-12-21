@@ -45,8 +45,13 @@
   let lastResult = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -116,7 +121,7 @@
     const frontonArea = 2 * frontonOne;
 
     // Покрытие с запасом.
-    const coverageValue = Math.ceil(totalArea * (1 + reserve / 100) / unitArea - 1e-9);
+    const coverageValue = safeCeil(totalArea * (1 + reserve / 100) / unitArea);
     const coverageLabelText = coverage === "flexible" ? "Количество упаковок" : "Количество листов";
     const coverageUnit = coverage === "flexible" ? " уп." : " шт.";
 

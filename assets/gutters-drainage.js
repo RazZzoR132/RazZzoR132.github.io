@@ -31,8 +31,13 @@
   let lastResult = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -67,20 +72,20 @@
     const innerCorners = Math.floor(readClamped(innerCornersInput, 0, 20, 0));
 
     // Желоба по 3 м.
-    const gutters = Math.ceil(eavesLength / 3 - 1e-9);
+    const gutters = safeCeil(eavesLength / 3);
 
     // Воронки: минимум по одной на скат, плюс одна на каждые 12 м карниза.
-    const funnels = Math.max(slopes, Math.ceil(eavesLength / 12 - 1e-9));
+    const funnels = Math.max(slopes, safeCeil(eavesLength / 12));
 
     // Трубы по 3 м: на каждую воронку по высоте стены.
-    const pipeSegmentsPerFunnel = Math.ceil(wallHeight / 3 - 1e-9);
+    const pipeSegmentsPerFunnel = safeCeil(wallHeight / 3);
     const pipes = funnels * pipeSegmentsPerFunnel;
 
     // Кронштейны желоба с шагом 600 мм.
-    const brackets = Math.ceil(eavesLength / 0.6 - 1e-9) + 1;
+    const brackets = safeCeil(eavesLength / 0.6) + 1;
 
     // Хомуты трубы с шагом 2 м.
-    const clampsPerFunnel = Math.ceil(wallHeight / 2 - 1e-9) + 1;
+    const clampsPerFunnel = safeCeil(wallHeight / 2) + 1;
     const clamps = funnels * clampsPerFunnel;
 
     // Соединители желобов между отрезками по 3 м.

@@ -35,8 +35,13 @@
   let lastResult = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -74,7 +79,7 @@
     const wallArea = perimeter * height;
     const netArea = Math.max(0, wallArea + gable - openings);
 
-    const panels = Math.ceil(netArea * (1 + reserve / 100) / panelArea - 1e-9);
+    const panels = safeCeil(netArea * (1 + reserve / 100) / panelArea);
 
     const startProfile = perimeter;
     const finishProfile = perimeter;

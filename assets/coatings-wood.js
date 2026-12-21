@@ -156,8 +156,13 @@
   let toastTimer = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -315,7 +320,7 @@
     const totalRaw = subtotal * method.factor * (1 + reserve / 100);
     const totalConverted = totalRaw / 1000;
     const cans = totalConverted > 0
-      ? Math.ceil(totalConverted / canSize - 1e-9)
+      ? safeCeil(totalConverted / canSize)
       : 0;
     const totalCost = cans * canPrice;
 

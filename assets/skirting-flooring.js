@@ -67,8 +67,13 @@
   let lastResult = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -170,9 +175,9 @@
 
     const netLength = Math.max(perimeter - doorWidth, 0);
     const lengthReserve = netLength * (1 + SKIRTING_RESERVE / 100);
-    const strips = stripLength > 0 ? Math.ceil(lengthReserve / stripLength - 1e-9) : 0;
+    const strips = stripLength > 0 ? safeCeil(lengthReserve / stripLength) : 0;
 
-    const joints = Math.ceil(netLength / stripLength - 1e-9) - 1;
+    const joints = safeCeil(netLength / stripLength) - 1;
     const connectors = Math.max(joints, 0);
     const innerCorners = inner;
     const outerCorners = outer;
@@ -225,12 +230,12 @@
 
     if (source === "roll") {
       const rollWidth = readClamped(flRollWidthInput, 0.5, 20, 3);
-      units = rollWidth > 0 ? Math.ceil(areaReserve / rollWidth - 1e-9) : 0;
+      units = rollWidth > 0 ? safeCeil(areaReserve / rollWidth) : 0;
       unitNote = "полотнищами по " + numberFormat2.format(rollWidth) + " м";
       cost = units * rollWidth * materialPrice;
     } else {
       const packArea = readClamped(flPackAreaInput, 0.1, 50, 2.2);
-      units = packArea > 0 ? Math.ceil(areaReserve / packArea - 1e-9) : 0;
+      units = packArea > 0 ? safeCeil(areaReserve / packArea) : 0;
       unitNote = "упаковками по " + numberFormat2.format(packArea) + " м²";
       cost = unitMode === "pack" ? units * unitPrice : units * packArea * materialPrice;
     }

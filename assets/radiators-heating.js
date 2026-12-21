@@ -34,8 +34,13 @@
   let lastResult = null;
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -96,7 +101,7 @@
     const basePower = BASE_POWER_PER_SQM * area;
     const totalFactor = heightFactor * windowsFactor * wallsFactor * glazingFactor * insulationFactor;
     const powerWatts = basePower * totalFactor;
-    const sections = Math.max(1, Math.ceil(powerWatts / sectionPower - 1e-9));
+    const sections = Math.max(1, safeCeil(powerWatts / sectionPower));
 
     const rows = [
       {

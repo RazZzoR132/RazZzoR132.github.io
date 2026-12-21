@@ -45,8 +45,13 @@
   let priceSource = "meter";
 
   function toNumber(value, fallback) {
-    const parsed = parseFloat(String(value).replace(",", "."));
+    const cleaned = String(value).replace(/\s/g, "").replace(",", ".");
+    const parsed = parseFloat(cleaned);
     return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  function safeCeil(value) {
+    return Math.ceil(Number(value.toPrecision(12)));
   }
 
   function clamp(value, min, max) {
@@ -152,7 +157,7 @@
     }
 
     const wasteMeters = netMeters * (1 + waste / 100);
-    const sticks = stickMeters > 0 ? Math.ceil(wasteMeters / stickMeters - 1e-9) : 0;
+    const sticks = stickMeters > 0 ? safeCeil(wasteMeters / stickMeters) : 0;
     const purchased = sticks * stickMeters;
     const remainder = Math.max(purchased - wasteMeters, 0);
     const totalCost = sticks * pricePerStick;
